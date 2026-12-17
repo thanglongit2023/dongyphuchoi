@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Công cụ Chọn Bài tập & Phác đồ PHCN Sau Đột quỵ (Offline)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --brand: #0f4c81;
+      --brand-hover: #0b3a63;
+      --brand-soft: #e0f2fe;
+      --green-bg: #ecfdf5;
+      --green-border: #10b981;
+      --green-text: #065f46;
+      --amber-bg: #fffbeb;
+      --amber-border: #f59e0b;
+      --amber-text: #92400e;
+      --red-bg: #fef2f2;
+      --red-border: #ef4444;
+      --red-text: #991b1b;
+      --radius: 10px;
+      --shadow: 0 2px 8px rgb(15 23 42 / 0.06);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--bg);
+      accent-color: var(--brand);
+    }
+
+    :where(a, button, input, select, textarea, summary):focus-visible {
+      outline: 3px solid #0284c7;
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: absolute;
+      inset-inline-start: -9999px;
+      inset-block-start: 0;
+      background: var(--brand);
+      color: #fff;
+      padding: 0.65rem 1rem;
+      z-index: 100;
+      border-radius: 0 0 6px 0;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      inset-inline-start: 0;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    header.app-header {
+      background: linear-gradient(135deg, #0f4c81 0%, #1e3a8a 100%);
+      color: #fff;
+      padding-block: 1.1rem;
+      padding-inline: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .header-inner {
+      max-inline-size: 1440px;
+      margin-inline: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .header-title h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+      line-height: 1.3;
+    }
+
+    .header-title p {
+      margin: 0.25rem 0 0;
+      font-size: 0.9rem;
+      color: #dbeafe;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      min-block-size: 44px;
+      padding-block: 0.5rem;
+      padding-inline: 0.95rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: #ffffff;
+      color: var(--brand);
+    }
+    .btn-primary:hover {
+      background: #eff6ff;
+    }
+
+    .btn-secondary {
+      background: rgb(255 255 255 / 0.14);
+      color: #ffffff;
+      border-color: rgb(255 255 255 / 0.35);
+    }
+    .btn-secondary:hover {
+      background: rgb(255 255 255 / 0.24);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--brand);
+      border-color: var(--border-strong);
+      min-block-size: 40px;
+      font-size: 0.875rem;
+      padding-block: 0.35rem;
+      padding-inline: 0.75rem;
+    }
+    .btn-outline:hover {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+    }
+
+    .app-shell {
+      max-inline-size: 1440px;
+      margin-inline: auto;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: minmax(320px, 410px) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    aside.intake-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem;
+      box-shadow: var(--shadow);
+      position: sticky;
+      inset-block-start: 1rem;
+      max-block-size: calc(100dvh - 2rem);
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+    }
+
+    @media (max-width: 980px) {
+      aside.intake-panel {
+        position: static;
+        max-block-size: none;
+      }
+    }
+
+    .panel-heading {
+      margin: 0 0 0.75rem;
+      font-size: 1.1rem;
+      color: var(--brand);
+      border-block-end: 2px solid var(--brand-soft);
+      padding-block-end: 0.45rem;
+    }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-block-end: 1rem;
+    }
+
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 0.85rem;
+      margin: 0 0 0.9rem;
+      background: var(--surface-alt);
+    }
+
+    fieldset.danger-box {
+      background: var(--red-bg);
+      border-color: #fca5a5;
+    }
+
+    legend {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--brand);
+      padding-inline: 0.35rem;
+    }
+
+    fieldset.danger-box legend {
+      color: var(--red-text);
+    }
+
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-block-end: 0.75rem;
+    }
+
+    .field-stack:last-child {
+      margin-block-end: 0;
+    }
+
+    .field-stack > label {
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    input[type="text"],
+    select,
+    textarea,
+    input[type="search"] {
+      font: inherit;
+      font-size: max(1rem, 0.95rem);
+      padding: 0.5rem 0.65rem;
+      min-block-size: 44px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      inline-size: 100%;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      padding-block: 0.32rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .option-row input[type="radio"],
+    .option-row input[type="checkbox"] {
+      inline-size: 1.15rem;
+      block-size: 1.15rem;
+      margin-block-start: 0.2rem;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    main.output-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+      min-inline-size: 0;
+    }
+
+    .summary-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-inline-start: 6px solid var(--brand);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.3rem;
+      box-shadow: var(--shadow);
+    }
+
+    .summary-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .level-badge {
+      display: inline-block;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      margin-block-end: 0.45rem;
+    }
+
+    .summary-banner h2 {
+      margin: 0 0 0.4rem;
+      font-size: 1.25rem;
+      color: var(--brand);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.65rem;
+      margin-block-start: 0.85rem;
+      padding-block-start: 0.85rem;
+      border-block-start: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .meta-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+    }
+
+    .alert-card {
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      border-inline-start: 6px solid var(--red-border);
+      border-radius: var(--radius);
+      padding: 1rem 1.2rem;
+      color: var(--red-text);
+    }
+
+    .alert-card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1.02rem;
+    }
+
+    .alert-card ul {
+      margin: 0;
+      padding-inline-start: 1.25rem;
+    }
+
+    .filter-toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      box-shadow: var(--shadow);
+    }
+
+    .filter-toolbar search {
+      flex: 1 1 260px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .filter-toolbar search label {
+      font-weight: 600;
+      white-space: nowrap;
+      font-size: 0.9rem;
+    }
+
+    .stats-pill {
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-weight: 700;
+      padding: 0.4rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 1rem;
+    }
+
+    @media (max-width: 600px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    article.ex-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      break-inside: avoid;
+    }
+
+    .card-header {
+      padding: 0.85rem 1rem 0.65rem;
+      border-block-end: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-block-end: 0.45rem;
+    }
+
+    .tag {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .tag-cat {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .tag-self {
+      background: var(--green-bg);
+      color: var(--green-text);
+      border-color: var(--green-border);
+    }
+
+    .tag-caregiver {
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border-color: var(--amber-border);
+    }
+
+    .tag-clinician {
+      background: var(--red-bg);
+      color: var(--red-text);
+      border-color: var(--red-border);
+    }
+
+    .tag-grade {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #93c5fd;
+    }
+
+    .card-header h3 {
+      margin: 0;
+      font-size: 1.03rem;
+      color: var(--brand);
+    }
+
+    .card-reason {
+      margin: 0.3rem 0 0;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .card-media {
+      background: #ffffff;
+      padding: 0.6rem;
+      border-block-end: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .card-media figure {
+      margin: 0;
+      text-align: center;
+    }
+
+    .img-zoom-btn {
+      background: none;
+      border: 1px solid #e2e8f0;
+      padding: 0.25rem;
+      border-radius: 6px;
+      inline-size: 100%;
+      min-block-size: auto;
+      display: block;
+    }
+
+    .img-zoom-btn:hover {
+      border-color: var(--brand);
+      background: #f8fafc;
+    }
+
+    .card-media img {
+      display: block;
+      margin-inline: auto;
+      max-inline-size: 100%;
+      max-block-size: 185px;
+      object-fit: contain;
+    }
+
+    .card-media figcaption {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-block-start: 0.25rem;
+    }
+
+    .card-body {
+      padding: 0.85rem 1rem 1rem;
+      font-size: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      flex: 1;
+    }
+
+    .card-body p {
+      margin: 0;
+    }
+
+    .card-body ol,
+    .card-body ul {
+      margin: 0;
+      padding-inline-start: 1.2rem;
+    }
+
+    .safety-box {
+      border-radius: 6px;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.84rem;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    details.rationale {
+      border-block-start: 1px dashed var(--border);
+      padding-block-start: 0.45rem;
+      margin-block-start: auto;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    details.rationale summary {
+      font-weight: 600;
+      color: var(--brand);
+      cursor: pointer;
+      padding-block: 0.2rem;
+    }
+
+    section.support-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    section.support-section h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.15rem;
+      color: var(--brand);
+      border-block-end: 2px solid var(--brand-soft);
+      padding-block-end: 0.35rem;
+    }
+
+    .support-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .support-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      font-size: 0.9rem;
+    }
+
+    .support-item h3 {
+      margin: 0 0 0.4rem;
+      font-size: 0.98rem;
+      color: #0f766e;
+    }
+
+    dialog#zoom-dialog {
+      max-inline-size: min(92vw, 960px);
+      max-block-size: 90dvh;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      background: #fff;
+      box-shadow: 0 18px 40px rgb(15 23 42 / 0.28);
+    }
+
+    dialog#zoom-dialog::backdrop {
+      background: rgb(15 23 42 / 0.65);
+    }
+
+    .dialog-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-block-end: 0.75rem;
+    }
+
+    .dialog-top h2 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--brand);
+    }
+
+    #zoom-img {
+      display: block;
+      max-inline-size: 100%;
+      max-block-size: 72dvh;
+      margin-inline: auto;
+      object-fit: contain;
+    }
+
+    footer.app-footer {
+      max-inline-size: 1440px;
+      margin: 0 auto 1.5rem;
+      padding-inline: 1.25rem;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        font-size: 10.5pt;
+      }
+      header.app-header .header-actions,
+      aside.intake-panel,
+      .filter-toolbar,
+      .skip-link {
+        display: none !important;
+      }
+      .app-shell {
+        display: block;
+        padding: 0;
+      }
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .card-media img {
+        max-block-size: 145px;
+      }
+      details.rationale {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-output" class="skip-link">Chuyển tới kết quả phác đồ bài tập</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-title">
+        <h1>Công cụ Chọn Bài tập &amp; Phác đồ PHCN Sau Đột quỵ</h1>
+        <p>Trích lọc tự động từ Giáo trình PHCN Toàn thân Sau Đột quỵ (68 hình minh họa từ sách gốc, chạy offline)</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-secondary" id="btn-reset">Đặt lại mặc định</button>
+        <button type="button" class="btn-primary" id="btn-print">In / Xuất PDF Phiếu tập</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="intake-panel" aria-label="Bảng nhập tình trạng người bệnh">
+      <h2 class="panel-heading">1. Nhập tình trạng người bệnh</h2>
+
+      <div class="preset-bar" aria-label="Mẫu ca bệnh nhanh">
+        <button type="button" class="btn-outline" data-preset="severe">Mẫu 1: Liệt nặng cấp/bán cấp</button>
+        <button type="button" class="btn-outline" data-preset="moderate">Mẫu 2: Liệt vừa, đau vai</button>
+        <button type="button" class="btn-outline" data-preset="mild">Mẫu 3: Liệt nhẹ / mCIMT</button>
+      </div>
+
+      <form id="patient-form">
+        <fieldset>
+          <legend>Hồ sơ &amp; Đối tượng xem phiếu</legend>
+          <div class="field-stack">
+            <label for="patient-name">Tên người bệnh / Ghi chú ca (tùy chọn)</label>
+            <input type="text" id="patient-name" name="patientName" placeholder="Ví dụ: Nguyễn Văn A – 62 tuổi, liệt trái">
+          </div>
+          <div class="field-stack">
+            <label for="patient-goal">Mục tiêu ưu tiên (COPM / GAS)</label>
+            <input type="text" id="patient-goal" name="patientGoal" placeholder="Ví dụ: Tự đi vệ sinh và tự mặc áo">
+          </div>
+          <div class="field-stack">
+            <label for="audience-filter">Lọc theo tầng người thực hiện</label>
+            <select id="audience-filter" name="audience">
+              <option value="all">Hiển thị tất cả (Chuyên viên + Gia đình + Tự tập)</option>
+              <option value="home">Chỉ phiếu tập tại nhà (🟢 Tự tập &amp; 🟡 Người nhà)</option>
+              <option value="self">Chỉ động tác người bệnh tự tập (🟢 Tự tập độc lập)</option>
+              <option value="clinician">Chỉ kỹ thuật chuyên sâu (🔴 Chuyên viên)</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Giai đoạn sau đột quỵ</legend>
+          <label class="option-row">
+            <input type="radio" name="phase" value="hyperacute">
+            <span>Tối cấp (&lt; 24–48 giờ đầu)</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="phase" value="subacute" checked>
+            <span>Cấp muộn / Bán cấp (48 giờ – 6 tháng)</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="phase" value="chronic">
+            <span>Mạn tính (&gt; 6 tháng)</span>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Thân mình &amp; Tư thế ngồi</legend>
+          <label class="option-row">
+            <input type="radio" name="trunk" value="poor">
+            <span>Ngồi chưa vững (TCT &lt; 37 / TIS &lt; 8)</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="trunk" value="fair" checked>
+            <span>Ngồi tĩnh vững, thăng bằng động yếu (TIS 8–14)</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="trunk" value="good">
+            <span>Ngồi động &amp; xoay thân tốt (TIS ≥ 15)</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="pusher" id="chk-pusher">
+            <span>Có Hội chứng Đẩy (Pusher Syndrome, SCP &gt; 0)</span>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Đứng &amp; Đi lại (FAC 0–5)</legend>
+          <label class="option-row">
+            <input type="radio" name="mobility" value="fac01">
+            <span>FAC 0–1: Chưa đứng hoặc chưa tự đi được</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="mobility" value="fac23" checked>
+            <span>FAC 2–3: Đứng có đỡ / Đi cần trợ giúp hoặc giám sát</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="mobility" value="fac4">
+            <span>FAC 4: Tự đi mặt phẳng bằng (có thể cần gậy/AFO)</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="mobility" value="fac5">
+            <span>FAC 5: Tự đi độc lập cầu thang &amp; ngoài cộng đồng</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="footdrop">
+            <span>Bàn chân rủ / vẹo trong / gối ưỡn quá mức</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="vestibular">
+            <span>Chóng mặt, mất thăng bằng tiền đình / BPPV</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="fallrisk">
+            <span>Nguy cơ té ngã / Cần học tự đứng dậy từ sàn</span>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Chi trên &amp; Bàn tay liệt</legend>
+          <label class="option-row">
+            <input type="radio" name="ue" value="severe">
+            <span>Liệt hoàn toàn / rất nặng (FMA-UE &lt; 20)</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="ue" value="moderate" checked>
+            <span>Liệt vừa (nhúc nhích vai/khuỷu, chưa duỗi cổ tay/ngón)</span>
+          </label>
+          <label class="option-row">
+            <input type="radio" name="ue" value="mild">
+            <span>Có duỗi cổ tay ≥ 10°–20° &amp; duỗi ≥ 2 ngón ≥ 10° (đạt mCIMT)</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="shoulder">
+            <span>Đau vai liệt hoặc bán trật khớp vai</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="edema">
+            <span>Phù nề mu bàn tay / cẳng tay liệt</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="spasticity">
+            <span>Co cứng gập cổ tay – ngón tay (MAS ≥ 1+)</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="nonuse">
+            <span>Có xu hướng quên sử dụng tay liệt (Learned non-use)</span>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Thị giác – Tâm lý – Sinh hoạt</legend>
+          <label class="option-row">
+            <input type="checkbox" name="neglect">
+            <span>Bán manh / Nhìn đôi / Lãng quên không gian nửa bên</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="mood">
+            <span>Trầm cảm (HADS ≥ 7) / Lo âu / Vô cảm / Thất ngôn</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="fatigue">
+            <span>Mệt mỏi nặng sau đột quỵ (FSS ≥ 4)</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="adl" checked>
+            <span>Cần hướng dẫn mặc đồ 1 tay &amp; An toàn nhà ở</span>
+          </label>
+        </fieldset>
+
+        <fieldset class="danger-box">
+          <legend>Cờ đỏ Y khoa (Sàng lọc chống chỉ định)</legend>
+          <label class="option-row">
+            <input type="checkbox" name="dvt">
+            <span>Nghi ngờ Huyết khối (DVT) hoặc Nhiễm trùng chi cấp</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="chf">
+            <span>Suy tim sung huyết (CHF) hoặc tiền sử nạo hạch nách</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="crps">
+            <span>Dấu hiệu Hội chứng Vai–Bàn tay (CRPS loại I)</span>
+          </label>
+          <label class="option-row">
+            <input type="checkbox" name="dysphagia">
+            <span>Rối loạn nuốt / chưa qua sàng lọc nuốt an toàn</span>
+          </label>
+        </fieldset>
+      </form>
+    </aside>
+
+    <main id="main-output" class="output-panel" tabindex="-1">
+      <section class="summary-banner" aria-live="polite" id="summary-section"></section>
+      <section class="alert-card" id="alerts-section" hidden></section>
+
+      <div class="filter-toolbar">
+        <search>
+          <label for="keyword-search">Tìm nhanh trong phiếu:</label>
+          <input type="search" id="keyword-search" placeholder="Nhập từ khóa (vd: bắc cầu, gương, AFO, vai, mặc áo)...">
+        </search>
+        <span class="stats-pill" id="exercise-count">0 bài tập được chọn</span>
+      </div>
+
+      <section aria-label="Danh sách bài tập được chọn lọc">
+        <div class="cards-grid" id="cards-container"></div>
+      </section>
+
+      <section class="support-section" id="support-section"></section>
+    </main>
+  </div>
+
+  <dialog id="zoom-dialog" aria-labelledby="zoom-title">
+    <div class="dialog-top">
+      <h2 id="zoom-title">Xem hình minh họa</h2>
+      <button type="button" class="btn-outline" id="zoom-close">Đóng</button>
+    </div>
+    <img id="zoom-img" src="" alt="">
+    <p id="zoom-caption" style="margin:0.65rem 0 0; font-size:0.9rem; color:#475569; text-align:center;"></p>
+  </dialog>
+
+  <footer class="app-footer">
+    Nguồn tham chiếu: <em>Clinical Pathways in Stroke Rehabilitation</em> (Platz, 2021) &amp; <em>Stroke Rehabilitation: A Function-Based Approach</em>, 5e (Gillen &amp; Nilsen, 2021). Công cụ hỗ trợ lâm sàng – luôn tuân thủ đánh giá trực tiếp của bác sĩ và kỹ thuật viên PHCN.
+  </footer>
+
+  <script>
+    const EXERCISES = [
+      {
+        id: 'ex-bed-pos',
+        title: 'Đặt tư thế đúng chi trên trên giường & phòng co rút vai',
+        category: 'Chi trên & Khớp vai',
+        tier: 'caregiver',
+        tierLabel: '🟡 Người nhà & 🟢 Tự chỉnh (🔴 KTV hướng dẫn)',
+        grade: 'Bằng chứng Gillen Ch.20',
+        images: [
+          { src: 'images/fig_41_ue_bed_positioning.webp', caption: 'Kê gối nâng đỡ CẢ bả vai lẫn cánh tay khi nằm nghiêng (Hình 20.14)' }
+        ],
+        steps: [
+          'Nằm ngửa: đặt vai dạng 45°, khuỷu gập 90°, xoay ngoài hết tầm dễ chịu kê trên gối ít nhất 30 phút/ngày.',
+          'Nằm nghiêng bên lành: đặt gối trước ngực nâng đỡ đồng thời cả xương bả vai và cánh tay liệt đưa ra trước (tránh để vai tụt ra sau gây bán trật trước).',
+          'Nằm nghiêng bên liệt: đưa bả vai liệt ra trước, khuỷu duỗi, cẳng tay ngửa, ngón tay mở nhẹ (tránh nằm lên bên liệt nếu nghi ngờ tổn thương đám rối cánh tay).'
+        ],
+        dosage: 'Duy trì tư thế phòng co rút ≥ 30 phút/ngày; xoay trở thay đổi tư thế mỗi 2 giờ.',
+        progression: 'Giảm dần số gối phụ khi người bệnh tự kiểm soát được vị trí bả vai và cánh tay.',
+        safety: 'Kiểm tra da vùng tỳ đè; người nhà tuyệt đối không kéo nắm vào khớp vai hoặc cổ tay liệt khi kê gối.',
+        rationale: 'Phòng ngắn cơ dưới vai, giữ góc nghiêng ổ chảo và bảo toàn khớp vai không bị kéo căng thụ động.',
+        keywords: 'giuong ke goi vai ban trat tu the nam',
+        match: (s) => s.ue === 'severe' || s.ue === 'moderate' || s.shoulder || s.phase === 'hyperacute'
+      },
+      {
+        id: 'ex-bridging',
+        title: 'Bài A1: Tập Bắc cầu Chọn lọc (Selective Bridging)',
+        category: 'Thân mình & Giường',
+        tier: 'caregiver',
+        tierLabel: '🔴 KTV khởi đầu → 🟡 Người nhà / 🟢 Tự tập',
+        grade: 'Gillen Ch.7',
+        images: [
+          { src: 'images/fig_25a_bridging_pelvic_cue.webp', caption: 'Kích hoạt mông – bụng dưới chống ưỡn lưng (7.1)' },
+          { src: 'images/fig_25b_bridging_progression.webp', caption: 'Ép dọc đùi ổn định chân liệt & nhấc mông (7.2)' }
+        ],
+        steps: [
+          'Nằm ngửa co hai gối, giữ háng liệt gập và hơi khép; ấn nhẹ dọc trục đùi về phía bàn chân để bàn chân liệt áp phẳng.',
+          'Chủ động nghiêng khung chậu lên trên (nghiêng sau nhẹ) trước khi nhấc mông, không ưỡn thắt lưng hay ấn đầu xuống giường.',
+          'Nâng mông khỏi giường giữ hai bên chậu ngang bằng trong 5 giây rồi hạ xuống êm.'
+        ],
+        dosage: '2–3 hiệp × 8–10 lần, 2 lần/ngày.',
+        progression: 'Đặt bàn chân xa mông hơn → Nhấc luân phiên chân lành rồi chân liệt khỏi mặt giường khi giữ mông trên cao → Áp dụng khi kê bô và mặc quần nằm.',
+        safety: 'Không dùng lực đạp ưỡn lưng; người nhà hỗ trợ nhẹ dưới mông bên liệt nếu chân bị sụp sang bên.',
+        rationale: 'Bắc cầu là ngoại lệ sinh cơ học trong đó nhóm cơ mặt dưới (dựng sống, mông lớn) co đồng tâm thắng trọng lực.',
+        keywords: 'bac cau khung chau nam ngua chan liet',
+        match: (s) => s.phase !== 'hyperacute' && (s.trunk !== 'good' || s.mobility === 'fac01' || s.mobility === 'fac23')
+      },
+      {
+        id: 'ex-rolling',
+        title: 'Bài A2: Lăn nghiêng sang Bên liệt và Bên lành',
+        category: 'Thân mình & Giường',
+        tier: 'self',
+        tierLabel: '🟢 Tự tập (khi an toàn vai) / 🟡 Người nhà nhắc',
+        grade: 'Gillen Ch.7',
+        images: [
+          { src: 'images/fig_26b_rolling_affected.webp', caption: 'Lăn sang bên liệt (7.6)' },
+          { src: 'images/fig_26c_rolling_unaffected.webp', caption: 'Tránh bỏ quên tay liệt khi lăn sang bên lành (7.7)' }
+        ],
+        steps: [
+          'Lăn sang bên liệt: đặt trước tay liệt hướng ra trước; đưa tay lành với qua người và nhấc chân lành vắt sang bên liệt (không dùng gót chân lành đạp giường).',
+          'Lăn sang bên lành: dùng tay lành đỡ lấy cổ tay/vai liệt đưa ra trước ngực, gập nhẹ háng–gối liệt rồi xoay người sang bên lành (không ngửa cổ ưỡn lưng quăng chân).',
+          'Hạ chân trở về tư thế nằm ngửa thật chậm có kiểm soát.'
+        ],
+        dosage: '5–8 lần mỗi bên/buổi tập, lồng ghép khi xoay trở trên giường.',
+        progression: 'Tập trên nệm mềm hơn, giữ vật nhẹ bằng tay lành, hoặc lăn đổi hướng giữa chừng.',
+        safety: 'Luôn bảo vệ cánh tay liệt trước khi lăn sang bên liệt để tránh đè kẹt khớp vai.',
+        rationale: 'Kích hoạt xoay thân trên – thân dưới (EO đối bên + IO cùng bên) và ức chế mẫu duỗi lưng bù trừ.',
+        keywords: 'lan nghieng giuong xoay than',
+        match: (s) => s.trunk === 'poor' || s.trunk === 'fair' || s.mobility === 'fac01'
+      },
+      {
+        id: 'ex-supine-sit',
+        title: 'Bài A3: Chuyển từ Nằm nghiêng sang Ngồi dậy & Kiểm soát Cổ bên',
+        category: 'Thân mình & Giường',
+        tier: 'clinician',
+        tierLabel: '🔴 Chuyên viên huấn luyện → 🟡 Người nhà đỡ',
+        grade: 'Gillen Ch.7',
+        images: [
+          { src: 'images/fig_27_supine_to_sit.webp', caption: 'Đỡ đai vai – chậu ngồi dậy qua bên liệt (7.12–7.13)' },
+          { src: 'images/fig_28_rising_unaffected_side.webp', caption: 'Ngồi dậy qua bên lành, không móc chân kéo (7.15)' },
+          { src: 'images/fig_28b_lateral_neck_control.webp', caption: 'Tập hạ – nâng nghiêng đầu có kiểm soát (7.16)' }
+        ],
+        steps: [
+          'Chuẩn bị: Nằm nghiêng bên lành, hạ đầu chậm xuống gối (co ly tâm) rồi nâng nghiêng đầu lên nhìn mục tiêu ngang tầm mắt.',
+          'Ngồi dậy qua bên liệt: Thả chân liệt qua mép giường, chống tay lành ngang ngực, thả chân lành tạo đà đồng thời đẩy tay lành ngồi dậy thẳng lưng.',
+          'Ngồi dậy qua bên lành: Dùng tay hoặc người nhà đưa chân liệt ra mép giường (không móc bàn chân lành dưới cổ chân liệt), giữ vai liệt hướng ra trước.'
+        ],
+        dosage: '3–5 chu kỳ đứng dậy – nằm xuống chậm có kiểm soát mỗi buổi.',
+        progression: 'Từ kiểm soát 2 nhịp chậm → chuyển động liên tục tạo đà → ngồi dậy trên ghế dài/nệm mềm.',
+        safety: 'Cẩn thận tụt huyết áp tư thế sau đột quỵ cấp; người nhà đỡ ở đai vai/chậu chứ không kéo tay.',
+        rationale: 'Kết hợp phản xạ chỉnh thế cổ bên và đà trọng lượng hai chân giúp giảm tải cơ bụng yếu.',
+        keywords: 'ngoi day mep giuong nam nghieng co ben',
+        match: (s) => s.phase !== 'hyperacute' && (s.trunk === 'poor' || s.trunk === 'fair' || s.mobility === 'fac01' || s.mobility === 'fac23')
+      },
+      {
+        id: 'ex-trunk-selective',
+        title: 'Bài A4: Tập Thân mình Chọn lọc (Verheyden) & Dịch chuyển mông',
+        category: 'Thân mình & Thăng bằng ngồi',
+        tier: 'self',
+        tierLabel: '🟢 Tự tập nằm ngửa / 🔴 KTV tập vượt tầm ngồi',
+        grade: 'GRADE B+ (Saeys / Verheyden)',
+        images: [
+          { src: 'images/fig_09_trunk_flexor_control.webp', caption: 'Kiểm soát cơ gập thân (17.4)' },
+          { src: 'images/fig_11_trunk_lateral_flexor.webp', caption: 'Nghiêng bên từ thân trên & khung chậu (17.6)' }
+        ],
+        steps: [
+          'Tự tập nằm ngửa (🟢): Co 2 gối, giữ 2 vai áp nệm, thả 2 gối nghiêng qua trái/phải chậm; nằm thẳng hai tay ôm tay liệt nâng vai xoay nhẹ hai bên.',
+          'Tập ngồi (🟡/🔴): Ngồi mép giường chân phẳng dưới gối, thực hành gập–duỗi thắt lưng từ khung chậu, nghiêng người sang bên chống cẳng tay giữ ụ ngồi đối diện áp giường, nhấc từng bên mông tiến tới mép ghế (scooting).',
+          'Với đồ vật đặt ngoài tầm với (sang trước, sang bên, chéo xuống sàn) để kéo dài bên chịu lực.'
+        ],
+        dosage: '30 phút/buổi, 3–5 buổi/tuần (tổng 10 giờ theo giao thức Verheyden).',
+        progression: 'Ghế cứng → đệm mềm; tựa đùi toàn bộ → tựa 1/3 đùi; với trong tầm → vượt giới hạn ổn định.',
+        safety: 'Mọi bài tập với vượt giới hạn ổn định hoặc trên bóng phải có chuyên viên đứng/ngồi dạng chân đỡ phía sau.',
+        rationale: 'Tái lập đồng bộ cơ bụng – dựng sống và định hướng khung chậu trung tính trước khi đứng dậy.',
+        keywords: 'than minh nghieng ben xoay than scooting dich chuyen mong verheyden',
+        match: (s) => s.phase !== 'hyperacute' && (s.trunk !== 'good' || s.mobility === 'fac01' || s.mobility === 'fac23')
+      },
+      {
+        id: 'ex-pusher',
+        title: 'Giao thức Đặc biệt cho Hội chứng Đẩy (Pusher Syndrome)',
+        category: 'Thần kinh – Thăng bằng đặc biệt',
+        tier: 'clinician',
+        tierLabel: '🔴 Bắt buộc Chuyên viên thực hiện',
+        grade: 'Gillen Ch.8 & Ch.17',
+        images: [
+          { src: 'images/fig_13_standing_alignment.webp', caption: 'Định hướng trục thẳng đứng theo thị giác (18.2)' }
+        ],
+        steps: [
+          'Đặt người bệnh ngồi hoặc đứng trước gương cao có dán đường thẳng đứng màu nổi bật, dùng khung cửa/cạnh tủ làm mốc thẳng đứng thị giác.',
+          'Đặt chân hoặc tay lành lên bề mặt di động (bóng lăn nhỏ, bàn đẩy có bánh xe) hoặc cầm cốc nước đầy bằng tay lành để triệt tiêu điểm tỳ đẩy.',
+          'Hướng dẫn người bệnh tự chủ động dồn người về phía bên lành chạm vào gối đệm/bàn cao (tập đi men theo cạnh bàn cao bên lành hoặc cọc truyền có bánh xe).'
+        ],
+        dosage: 'Thực hiện trong tất cả các giờ ngồi, chuyển vị trí và tập đứng dưới giám sát 1–2 KTV.',
+        progression: 'Giảm dần điểm tựa thị giác khi người bệnh nhận biết trục thẳng đứng không cần nhắc (SCP tiến về 0).',
+        safety: 'CẤM dùng tay đẩy nắn thẳng vào người bệnh và CẤM dùng thanh song song/gậy cứng lúc đầu vì càng đẩy mạnh hơn về bên liệt.',
+        rationale: 'Người bệnh có cảm nhận trục trọng lực bị lệch ~18° nhưng trục thị giác thẳng đứng vẫn nguyên vẹn.',
+        keywords: 'pusher hoi chung day nghieng lech guong',
+        match: (s) => s.pusher
+      },
+      {
+        id: 'ex-transfer',
+        title: 'Bài B1: Chuyển vị trí Squat-Pivot & Đặt bàn chân chuẩn',
+        category: 'Chuyển tư thế',
+        tier: 'caregiver',
+        tierLabel: '🔴 KTV tập mới → 🟡 Người nhà hỗ trợ tại nhà',
+        grade: 'Gillen Ch.7',
+        images: [
+          { src: 'images/fig_29_squat_pivot_transfer.webp', caption: 'Chuyển Squat-Pivot giữ vai tiến ra trước (7.21)' },
+          { src: 'images/fig_29b_foot_placement_transfer.webp', caption: 'Đặt bàn chân phẳng dưới gối trước khi chuyển (7.22)' }
+        ],
+        steps: [
+          'Nhích mông ra sát mép ghế/giường (khóa phanh xe lăn trước), đặt bàn chân phẳng dưới gối với bàn chân phía đích hơi lùi sau.',
+          'Yêu cầu người bệnh gập thân đưa vai tiến ra trước qua mũi chân (tuyệt đối không ngả lưng ra sau).',
+          'Người hỗ trợ kẹp nhẹ gối liệt giữ không sụp, tay giữ đai lưng/chậu (không kéo tay liệt), nhấc nhẹ xoay sang bề mặt đích và hạ ngồi từ từ.'
+        ],
+        dosage: 'Luyện tập lồng ghép 100% vào các lần chuyển giường – xe lăn – bồn cầu – ghế tắm – ô tô.',
+        progression: 'Ván trượt (Beasy board) / đỡ tối đa chậu → đỡ nhẹ vai → đứng xoay bước độc lập.',
+        safety: 'Tỷ lệ ngã nội trú cao nhất xảy ra lúc chuyển vị trí; gia đình phải được tập thực hành trực tiếp (Teach-Back) trước xuất viện.',
+        rationale: 'Đưa trọng tâm qua bàn chân trước khi nhấc mông giúp tận dụng cơ duỗi háng–gối và giảm lực lưng người chăm sóc.',
+        keywords: 'chuyen vi tri xe lan bon cau ghe tam squat pivot',
+        match: (s) => s.phase !== 'hyperacute' && (s.mobility === 'fac01' || s.mobility === 'fac23' || s.fallrisk)
+      },
+      {
+        id: 'ex-sts',
+        title: 'Bài B2: Đứng lên – Ngồi xuống 4 Pha & Dồn lực Chân liệt',
+        category: 'Chuyển tư thế & Sức mạnh chi dưới',
+        tier: 'caregiver',
+        tierLabel: '🟡 Giám sát / 🟢 Tự tập (🔴 sửa sụp gối đầu kỳ)',
+        grade: 'Bằng chứng Britton / Gillen Ch.7',
+        images: [
+          { src: 'images/fig_31_sit_to_stand_4phases.webp', caption: '4 pha đứng lên chuẩn từ ghế (7.30)' },
+          { src: 'images/fig_32_sts_weight_bearing.webp', caption: 'Chỉnh gối ra trước buộc chân liệt chịu lực (7.33)' }
+        ],
+        steps: [
+          'Nhích mông ra mép ghế, kéo hai bàn chân lùi về sau (cổ chân gập mu ~75°).',
+          'Gập thân chủ động đưa mũi vượt qua mũi chân với tốc độ dứt khoát → duỗi háng gối đứng thẳng.',
+          'Ngồi xuống thật chậm: đẩy hông ra sau, gập gối hãm lực ly tâm nhẹ nhàng chạm ghế, không thả rơi tự do.'
+        ],
+        dosage: 'Tăng dần đạt 30–50 lần đứng lên/ngày (chia nhiều đợt 8–10 lần, khoảng 30 phút/ngày nếu dung nạp tốt).',
+        progression: 'Ghế cao có tay vịn → ghế chuẩn không tay vịn → ghế thấp/mềm/sofa → tay cầm đồ vật khi đứng lên.',
+        safety: 'Cần chuyên viên kèm sát nếu người bệnh có mất bền vững vận động (đột ngột sụp gối) hoặc lệch không gian.',
+        rationale: 'Đặt chân lùi sau giảm mô-men lực khớp háng; tập lặp lại giúp tăng tải trọng chân liệt thêm 10% trọng lượng cơ thể sau 1 tuần.',
+        keywords: 'dung len ngoi xuong sit to stand ghe don luc',
+        match: (s) => s.phase !== 'hyperacute' && s.mobility !== 'fac01'
+      },
+      {
+        id: 'ex-floor-recovery',
+        title: 'Bài B3: Chuỗi 7 Bước Tự Đứng dậy từ Sàn nhà khi Ngã',
+        category: 'An toàn & Phòng ngừa biến chứng ngã',
+        tier: 'clinician',
+        tierLabel: '🔴 Bắt buộc tập trước xuất viện (🟢/🟡 tại nhà)',
+        grade: 'Gillen Ch.7',
+        images: [
+          { src: 'images/fig_30_floor_recovery_a_e.webp', caption: 'Từ sàn sang nằm nghiêng lành → quỳ 4 điểm → nửa quỳ (7.27A–E)' },
+          { src: 'images/fig_30b_floor_recovery_f_g.webp', caption: 'Đứng lên tựa ghế chắc và ngồi vào ghế (7.27F–G)' }
+        ],
+        steps: [
+          'Từ tư thế nằm sàn, lăn sang ngồi nghiêng tựa trên tay và hông bên lành (B).',
+          'Kéo/bò tới bám vào một chiếc ghế chắc chắn đặt ngay phía trước (C), chống lên tư thế quỳ 4 điểm (D).',
+          'Dồn trọng lượng sang gối bên lành, bước chân còn lại lên tư thế nửa quỳ (E), đẩy chân và tay đứng lên rồi xoay ngồi vào ghế (F–G).'
+        ],
+        dosage: 'Tập diễn tập 2–3 lần trước khi xuất viện để người bệnh và người nhà ghi nhớ trình tự.',
+        progression: 'Từ có người nhà nâng nhẹ khung chậu → tự đứng dậy độc lập với ghế chắc.',
+        safety: 'Kiểm tra không gãy xương hay chấn thương đầu sau ngã thật trước khi thực hiện đứng dậy.',
+        rationale: 'Xóa bỏ nỗi sợ nằm kẹt trên sàn một mình và giảm gánh nặng chấn thương lưng cho người thân.',
+        keywords: 'nga san nha dung day floor recovery',
+        match: (s) => s.phase !== 'hyperacute' && (s.fallrisk || s.mobility === 'fac23' || s.mobility === 'fac4' || s.mobility === 'fac5')
+      },
+      {
+        id: 'ex-standing-balance',
+        title: 'Bài C1: Thăng bằng Đứng, Chiến lược Cổ chân–Háng & Hoạt động Đời sống',
+        category: 'Thăng bằng đứng',
+        tier: 'clinician',
+        tierLabel: '🔴 Tập nâng cao/xốp/nhắm mắt → 🟢 Tự tập tại bếp có điểm vịn',
+        grade: 'GRADE B+ (Clinical Pathways Ch.8)',
+        images: [
+          { src: 'images/fig_14_postural_reactions.webp', caption: '3 chiến lược phản ứng cổ chân, háng, bước chân (18.3)' },
+          { src: 'images/fig_33b_standing_weight_shift.webp', caption: 'Chuyển trọng lượng sang hai bên (7.37)' },
+          { src: 'images/fig_34a_standing_tasks_abc.webp', caption: 'Tập thăng bằng qua lau cửa, rửa xe (18.6)' },
+          { src: 'images/fig_35_standing_carry_gradation.webp', caption: 'Tăng tiến khoảng cách cầm vật xa thân (18.10)' }
+        ],
+        steps: [
+          'Đặt 2 cân sức khỏe dưới 2 chân để tự điều chỉnh tải trọng cân xứng 50–50 (tránh tựa lưng vào tường quá lâu).',
+          'Chiến lược cổ chân: Đứng mặt sàn cứng, lau bàn hoặc xếp đồ; thu hẹp dần khoảng cách hai bàn chân và bỏ tay tựa.',
+          'Chiến lược háng & thay đổi chân đế: Mở khóa gối nhẹ (không ưỡn khóa gối), tập đứng chân trước–chân sau (tandem), đứng thảm xốp hoặc với đồ vật lên tủ cao/bưng cốc nước.'
+        ],
+        dosage: '15–20 phút/buổi lồng ghép trực tiếp vào đứng và đi bộ chức năng.',
+        progression: 'Cầm vật sát ngực → cách nửa tầm tay → duỗi hết tay; từ đơn nhiệm → vừa đi vừa trò chuyện/đếm ngược.',
+        safety: 'Mọi bài tập đứng trên thảm xốp, nhắm mắt, vượt giới hạn ổn định hoặc nhiệm vụ kép bắt buộc chuyên viên đứng đỡ sát.',
+        rationale: 'Nghiên cứu chứng minh tập thăng bằng tách rời không chuyển sang đi bộ; phải tích hợp vào nhiệm vụ đứng–đi thật.',
+        keywords: 'thang bang dung chien luoc co chan hang bep can nang',
+        match: (s) => s.phase !== 'hyperacute' && s.mobility !== 'fac01'
+      },
+      {
+        id: 'ex-gait-retrain',
+        title: 'Bài C2: Tập Đi bộ Tăng tiến, Nẹp AFO & Lựa chọn Dụng cụ Trợ giúp',
+        category: 'Tái học Dáng đi',
+        tier: 'clinician',
+        tierLabel: '🔴 KTV chỉnh AFO/cầu thang/tốc độ → 🟢 Tự đi khi FAC 4–5',
+        grade: 'GRADE A+/B+ (ReMoS / Clinical Pathways)',
+        images: [
+          { src: 'images/fig_36_afo_three_points.webp', caption: 'Nguyên lý 3 điểm tỳ nẹp AFO (8.11)' },
+          { src: 'images/fig_37d_hemiwalker.webp', caption: 'Khung Hemiwalker (8.19)' },
+          { src: 'images/fig_37b_quad_cane_wide.webp', caption: 'Gậy 4 chân đế rộng (8.17)' },
+          { src: 'images/fig_37a_straight_cane.webp', caption: 'Gậy 1 điểm cầm tay lành (8.16)' }
+        ],
+        steps: [
+          'Nếu chưa đi được (bán cấp FAC 0–1): Tập bước lặp lại cường độ cao (hàng trăm chu kỳ bước/buổi) với máy hỗ trợ bước hoặc 2 KTV nâng đỡ [GRADE B+].',
+          'Nếu đã đi được (FAC 2–5): Tập đi bộ thực tế trên mặt đất và/hoặc máy chạy bộ tối thiểu ≥ 20 phút bước thực tế/buổi; tăng dần tốc độ, vượt chướng ngại vật hoặc tập mạch nhóm [GRADE A+].',
+          'Cầm gậy ở tay LÀNH (đối bên chân liệt) để giảm tải cho cơ dạng háng và chống dấu hiệu Trendelenburg; hạ bậc dần Hemiwalker → Gậy 4 chân → Gậy 1 điểm ngay khi an toàn.'
+        ],
+        dosage: 'Tối thiểu ≥ 20 phút đi bộ thực tế/buổi; giao thức VIEWS/Aerobic: 3–5 buổi/tuần × 20–40 phút (70–80% HRR nếu tim mạch cho phép).',
+        progression: 'Tăng tốc độ máy chạy bộ → bước dài đối xứng → leo dốc/sân cỏ → cầu thang (lên chân lành trước, xuống chân liệt trước; tiến tới bước xen kẽ).',
+        safety: 'Không dùng dây giày co giãn với AFO trợ lực gập mu; kiểm tra da cổ chân sau khi tháo AFO; theo dõi nhịp tim/huyết áp khi tập sức bền.',
+        rationale: 'Tốc độ và sức bền đi bộ cải thiện phụ thuộc vào số chu kỳ bước thực tế và cường độ đặc hiệu nhiệm vụ.',
+        keywords: 'di bo dang di afo gay 4 chan hemiwalker cau thang toc do',
+        match: (s) => s.phase !== 'hyperacute' && (s.mobility !== 'fac01' || s.phase === 'subacute' || s.footdrop)
+      },
+      {
+        id: 'ex-vestibular',
+        title: 'Bài C3: Phục hồi Tiền đình, Ổn định nhìn & Xử lý BPPV',
+        category: 'Tiền đình & Thăng bằng',
+        tier: 'clinician',
+        tierLabel: '🔴 KTV đánh giá & làm Epley → 🟢 Tự tập ngồi xoay đầu',
+        grade: 'Gillen Ch.19',
+        images: [
+          { src: 'images/fig_16_vestibular_receptors.webp', caption: 'Ống bán khuyên & cơ quan tiền đình (18.1)' }
+        ],
+        steps: [
+          'Ngồi cố định mắt vào một chữ cái/điểm mục tiêu trước mặt, xoay đầu qua trái–phải hoặc gật lên–xuống ở tốc độ tạo chóng mặt nhẹ (0.1–7 Hz).',
+          'Lồng ghép chức năng: lấy khăn từ giỏ dưới sàn treo lên dây cao, vừa đi dọc hành lang vừa xoay đầu đọc biển báo.',
+          'Nếu có chóng mặt tư thế kịch phát lành tính (BPPV): chuyên viên thực hiện nghiệm pháp tái định vị sỏi tai Epley hoặc Semont.'
+        ],
+        dosage: 'Tập ngắn nhiều đợt trong ngày (3–5 phút/lần), dừng nghỉ nếu buồn nôn tăng mạnh.',
+        progression: 'Ngồi nhìn điểm → đứng trên nền cứng → đứng thảm xốp → vừa đi vừa xoay đầu và cầm vật.',
+        safety: 'CỜ ĐỎ: Nếu BPPV không đáp ứng sau nghiệm pháp tái định vị sỏi tai, ngưng tập và hội chẩn bác sĩ thần kinh loại trừ tổn thương trung ương.',
+        rationale: 'Thúc đẩy bù trừ tiền đình trung ương và tái điều chỉnh phản xạ tiền đình–mắt (VOR).',
+        keywords: 'tien dinh chong mat bppv epley on dinh nhin',
+        match: (s) => s.vestibular
+      },
+      {
+        id: 'ex-safe-self-rom',
+        title: 'Bài D1: 4 Bài Tự Tập Tầm Vận động Khớp vai An toàn (CẤM ròng rọc)',
+        category: 'Chi trên & Khớp vai',
+        tier: 'self',
+        tierLabel: '🟢 Tự tập độc lập (khi không đau nhói)',
+        grade: 'Gillen Ch.20 (Chống đau vai)',
+        images: [
+          { src: 'images/fig_42a_no_overhead_self_rom.webp', caption: 'CẤM đan tay kéo quá đầu / ròng rọc (20.15)' },
+          { src: 'images/fig_42b_towel_on_table.webp', caption: 'Lau khăn trên bàn (20.16)' },
+          { src: 'images/fig_42c_rock_the_baby.webp', caption: 'Ru em bé ngang ngực (20.17)' },
+          { src: 'images/fig_43a_floor_dangle_reach.webp', caption: 'Thả lỏng vươn xuống sàn (20.18)' },
+          { src: 'images/fig_43b_forearm_er_stretch.webp', caption: 'Giãn xoay ngoài tỳ cẳng tay (20.19)' }
+        ],
+        steps: [
+          'Lau khăn trên bàn: Ngồi bàn, đặt hai tay lên khăn, dùng tay lành và gập thân trượt khăn chạm tới chai nước trước mặt.',
+          'Ru em bé: Tay lành ôm đỡ cẳng tay liệt ngang ngực (90°), đưa nhẹ sang trái/phải kết hợp xoay thân.',
+          'Thả lỏng chạm sàn: Ngồi ghế vững, cúi nhẹ để hai tay buông thõng tự nhiên xuống sàn nhằm giảm co cứng gập.',
+          'Giãn xoay ngoài: Tỳ cẳng tay liệt cố định trên bàn, xoay người chậm sang phía đối diện.'
+        ],
+        dosage: '10–15 lần mỗi động tác, 2–3 lần/ngày (đặc biệt sau khi đi bộ gây co cứng tay).',
+        progression: 'Đặt ghế xa bàn hơn khi lau khăn để tăng biên độ gập vai và đưa bả vai ra trước.',
+        safety: 'TUYỆT ĐỐI CẤM dùng ròng rọc kéo qua đầu (tỷ lệ đau vai 62%) và CẤM tự đan tay giơ quá 90°; trong 4 tháng đầu nếu có nguy cơ CRPS không tự dùng tay lành kéo thụ động khớp vai hay ngón tay.',
+        rationale: 'Giải phóng mỏm cùng vai, ngăn kẹt gân trên gai – nhị đầu và giữ chiều dài cơ xoay trong.',
+        keywords: 'khop vai tu tap lau khan ru em be cam rong roc xoay ngoai',
+        match: (s) => s.phase !== 'hyperacute'
+      },
+      {
+        id: 'ex-mirror-therapy',
+        title: 'Bài D2a: Tập Gương (Mirror Therapy) & Tưởng tượng Vận động',
+        category: 'Chi trên & Bàn tay',
+        tier: 'self',
+        tierLabel: '🔴 KTV cài đặt → 🟢 Tự tập / 🟡 Người nhà chuẩn bị',
+        grade: 'GRADE B+ (Cochrane Thieme 2018)',
+        images: [
+          { src: 'images/fig_40_ue_mirror_therapy.webp', caption: 'Thiết lập gương 35×35 cm giữa ngực che tay liệt (20.12)' }
+        ],
+        steps: [
+          'Ngồi sát bàn, đặt gương đứng kích thước 35×35 cm dọc đường giữa ngực; giấu hoàn toàn tay liệt phía sau gương.',
+          'Nhìn vào hình phản chiếu của tay lành trong gương như thể tay liệt đang cử động bình thường.',
+          'Thực hiện chậm gập–duỗi cổ tay, mở–nắm ngón tay, lật sấp–ngửa cẳng tay ở tay lành đồng thời cố gắng làm động tác tương tự ở tay liệt phía sau gương.'
+        ],
+        dosage: '30 phút/ngày, 5 ngày/tuần trong 3–6 tuần (tổng ~15 giờ).',
+        progression: 'Từ cử động đơn giản cổ tay/ngón → kết hợp cầm nắm đồ vật trong gương → thêm 10–15 phút tưởng tượng vận động góc nhìn thứ nhất sau tập.',
+        safety: 'An toàn cho cả người liệt hoàn toàn; hữu ích thêm khi có đau thần kinh, CRPS hoặc lãng quên nửa bên.',
+        rationale: 'Kích hoạt hệ thống tế bào thần kinh gương ở vỏ não vận động – tiền vận động bên tổn thương thông qua ảo ảnh thị giác.',
+        keywords: 'tap guong mirror therapy tuong tuong van dong liet nang',
+        match: (s) => s.phase !== 'hyperacute' && (s.ue === 'severe' || s.ue === 'moderate' || s.crps || s.neglect)
+      },
+      {
+        id: 'ex-ue-tot-weightbearing',
+        title: 'Bài D2b: Chịu lực Chi trên & Tập Hướng Nhiệm vụ (Arm Basis / TOT)',
+        category: 'Chi trên & Bàn tay',
+        tier: 'self',
+        tierLabel: '🔴 KTV chỉnh vòm tay → 🟢 Tự gắn vào sinh hoạt (Daily Planner)',
+        grade: 'GRADE B+ (Arm Basis Training)',
+        images: [
+          { src: 'images/fig_39_ue_weight_bearing_adl.webp', caption: 'Chịu lực giữ vòm bàn tay trong ADL (20.5)' },
+          { src: 'images/fig_38_ue_synergy_vs_task.webp', caption: 'Phá mẫu đồng vận gập bằng nhiệm vụ thật (20.6)' }
+        ],
+        steps: [
+          'Chịu lực: Đặt bàn tay liệt mở phẳng trên mặt bếp/bàn/thành ghế khi tay lành đánh răng hoặc nấu ăn; giữ vai xoay ngoài nhẹ, khuỷu không khóa cứng và duy trì vòm gan tay.',
+          'Tập nền tảng từng khớp (nếu liệt nặng–vừa): Tách rời gập/duỗi vai, khuỷu, sấp/ngửa cẳng tay trên mặt bàn khử trọng lực rồi tăng dần lên có trọng lực.',
+          'Lập Nhật ký Daily Planner dùng tay liệt giữ ổn định đồ vật ở ít nhất 5 thời điểm cố định mỗi ngày.'
+        ],
+        dosage: 'Tối thiểu ≥ 2–3 giờ/tuần (bán cấp có thể tới 1–3 giờ/ngày).',
+        progression: 'Đỡ tay trên bàn trượt → với xuống sàn/cẳng chân/gối/eo → với ngang vai có đeo đai cố định thân mình nếu cúi bù trừ.',
+        safety: 'Chú ý giữ lòng bàn tay không bị bẹp vòm; dừng nếu xuất hiện đau nhói rãnh nhị đầu vai.',
+        rationale: 'Chịu lực đúng trục kéo giãn gân gập ngón tay và kích hoạt đồng bộ cơ tam đầu – bả vai.',
+        keywords: 'chiu luc ban tay arm basis task oriented voi tay nhat ky',
+        match: (s) => s.phase !== 'hyperacute' && (s.ue === 'severe' || s.ue === 'moderate')
+      },
+      {
+        id: 'ex-mcimt',
+        title: 'Bài D2c: Cưỡng bức Vận động Sửa đổi (mCIMT) & Arm Ability Training',
+        category: 'Chi trên & Bàn tay',
+        tier: 'clinician',
+        tierLabel: '🔴 KTV thiết kế Shaping & Transfer Package + 🟢 Tự thực hành',
+        grade: 'GRADE B+ (Chứng cứ mức 1a)',
+        images: [
+          { src: 'images/fig_23_hand_arches.webp', caption: 'Phục hồi đối chiếu vòm bàn tay trong cầm nắm (23.22)' }
+        ],
+        steps: [
+          'Đeo găng bao tay hạn chế bên lành khoảng 5 giờ/ngày (hoặc ~60% giờ thức) để buộc não bộ sử dụng tay liệt.',
+          'Thực hành bài tập định hình (shaping) tăng dần tốc độ và độ khó: nhặt chốt, xoay đồng xu trong lòng bàn tay, xếp khối gỗ, mở nắp chai, gõ bàn phím.',
+          'Thực hiện Gói chuyển giao (Transfer Package): ký cam kết hành vi, ghi nhật ký MAL và giải quyết rào cản sử dụng tay liệt ở nhà.'
+        ],
+        dosage: '2–3 giờ/ngày × 5 ngày/tuần trong 2–4 tuần (hoặc ≥ 3 giờ/tuần ở mạn tính).',
+        progression: 'Tăng kích thước/trọng lượng vật → giảm thời gian hoàn thành → nâng độ tinh xảo (xoay phức hợp 180°–360°).',
+        safety: 'THÁO bao tay hạn chế ngay khi đi vệ sinh, ngủ trưa hoặc hoạt động có nguy cơ mất thăng bằng té ngã; không áp dụng nếu chưa có duỗi cổ tay/ngón tối thiểu.',
+        rationale: 'Đảo ngược hiện tượng quên sử dụng bên liệt (learned non-use) và duy trì điểm MAL sau 1 năm nhờ Transfer Package.',
+        keywords: 'mcimt cimt shaping cuong buc tay liet arm ability',
+        match: (s) => s.phase !== 'hyperacute' && (s.ue === 'mild' || s.nonuse)
+      },
+      {
+        id: 'ex-edema-mem',
+        title: 'Bài D3a: Kiểm soát Phù nề Bàn tay & Dẫn lưu Bạch huyết (MEM)',
+        category: 'Phù nề & Chăm sóc mô mềm',
+        tier: 'self',
+        tierLabel: '🟢/🟡 Tự vuốt MEM nhẹ tại nhà (🔴 Điểm bơm & sàng lọc)',
+        grade: 'Gillen Ch.22',
+        images: [
+          { src: 'images/fig_45_edema_mem.webp', caption: 'Kỹ thuật Clear – Sweep – Pump Point dẫn lưu phù nề (22.5–22.8)' }
+        ],
+        steps: [
+          'Thở cơ hoành sâu (hít mũi phình bụng, thở ra chậm chúm môi) để tạo lực hút ống ngực.',
+          'Xoa bóp cực nhẹ vùng hố thượng đòn và hạch nách bên lành, sau đó vuốt nhẹ nhàng ("light is right", nhẹ hơn 1/2 trọng lượng bàn tay) từ đầu ngón về nách (Sweep).',
+          'Ngay sau vuốt, thực hiện co duỗi cơ cẳng tay – bàn tay chủ động hoặc thụ động nhẹ để bơm dịch bạch huyết (tăng lưu lượng 10–30 lần); kê tay cao trên nêm khi nghỉ.'
+        ],
+        dosage: '2–3 lần/ngày (mỗi lần 10–15 phút).',
+        progression: 'Theo dõi bằng thước dây tại mốc cố định hoặc Volumeter (giảm ≥ 12 mL là có ý nghĩa lâm sàng).',
+        safety: 'CHỐNG CHỈ ĐỊNH TUYỆT ĐỐI nếu nghi ngờ DVT, nhiễm trùng cấp, suy tim sung huyết (CHF) hoặc tiền sử nạo hạch nách. Áp lực mạnh > 60 mmHg làm xẹp mạch bạch huyết.',
+        rationale: 'Mạch bạch huyết nông nằm ngay dưới da; lực vuốt nhẹ + co cơ mở van bạch huyết hiệu quả hơn bóp mạnh.',
+        keywords: 'phu ne ban tay mem dan luu bach huyet ke cao',
+        match: (s) => s.edema && !s.dvt && !s.chf
+      },
+      {
+        id: 'ex-orthotics',
+        title: 'Bài D3b: Quản lý Co cứng & Nẹp Chỉnh hình (LLPS)',
+        category: 'Nẹp chỉnh hình & Co cứng',
+        tier: 'clinician',
+        tierLabel: '🔴 KTV chế tạo & chỉnh nẹp + 🟡 Gia đình kiểm tra da hàng ngày',
+        grade: 'GRADE B− (nẹp tĩnh ban ngày) / LLPS Ch.23',
+        images: [
+          { src: 'images/fig_45b_resting_pan_orthosis.webp', caption: 'Nẹp nghỉ đặt cổ tay duỗi 20–30° chỉ đeo ban đêm (23.5)' },
+          { src: 'images/fig_24_extrinsic_tightness_test.webp', caption: 'Phân biệt co rút gân gập ngoại lai vs cứng khớp (23.15)' }
+        ],
+        steps: [
+          'Nếu co cứng gây đau, khó vệ sinh lòng bàn tay hoặc biến dạng vẹo trong bàn chân: đánh giá tiêm Botulinum Toxin A (BoNT-A) [GRADE B+] phối hợp kéo giãn/nẹp động.',
+          'Sử dụng lực kéo giãn nhẹ kéo dài (LLPS) không đau ở cuối tầm: bắt đầu đeo 1–2 giờ, tăng lên 3–4 giờ, tối ưu 6–8 giờ/ngày (hoặc nẹp nghỉ ban đêm phòng hăm loét lòng bàn tay).',
+          'Không đeo nẹp bất động tay suốt ban ngày để thay cho tập luyện vì gây giảm cảm giác và quên dùng tay liệt [GRADE B−].'
+        ],
+        dosage: 'Chỉnh lại góc nẹp hàng tuần theo tiến độ tầm khớp; tháo nẹp kiểm tra da mỗi ngày.',
+        progression: 'Từ nẹp giữ vòm nghỉ ban đêm → nẹp chức năng mở ngón cái ban ngày (C-spacer/Serpentine) khi có lực gập.',
+        safety: 'Cấm mang nẹp ở bàn tay co cứng quá nặng gây loét/thiếu máu; kiểm tra vết đỏ tỳ đè, ẩm ướt mỗi lần tháo nẹp.',
+        rationale: 'Kéo giãn nhanh 1–2 phút không tạo tăng trưởng mô dẻo; thời gian giữ nhẹ kéo dài mới tái cấu trúc chiều dài mô mềm.',
+        keywords: 'co cung nep chinh hinh botox bont-a llps co rut',
+        match: (s) => s.spasticity
+      },
+      {
+        id: 'ex-adl-dressing',
+        title: 'Thích nghi Mặc áo & Mặc quần Một tay (Giữ tính Tự chủ)',
+        category: 'Sinh hoạt Hàng ngày (ADL)',
+        tier: 'self',
+        tierLabel: '🟢 Tự tập (🟡 Người nhà chuẩn bị đồ & nhắc lời ngắn)',
+        grade: 'Gillen Ch.6',
+        images: [
+          { src: 'images/fig_46_adl_dressing_shirt.webp', caption: 'Trình tự mặc áo cài nút một tay (6.8)' },
+          { src: 'images/fig_47_adl_dressing_pants.webp', caption: 'Trình tự mặc quần khi ngồi (6.10)' }
+        ],
+        steps: [
+          'Nguyên tắc: Mặc bên liệt TRƯỚC, cởi bên liệt SAU; luôn ngồi vững bàn chân áp sàn.',
+          'Mặc áo cài nút: Đặt tay liệt giữa 2 đùi, dùng tay lành kéo ống tay áo qua vai liệt → vắt áo ra sau lưng → luồn tay lành và cài khuy/Velcro.',
+          'Mặc quần: Dùng 2 tay đan đặt chéo chân liệt lên đùi lành, xỏ ống quần bên liệt trước → xỏ chân lành → đứng lên hoặc nghiêng mông từng bên kéo qua hông.'
+        ],
+        dosage: 'Thực hành trực tiếp mỗi sáng/tối thay vì để người thân mặc hộ.',
+        progression: 'Áo rộng cài khóa Velcro → áo cài nút/áo chui đầu → tự mang tất và giày dán/dây buộc co giãn Lock Laces.',
+        safety: 'Nếu cần đứng lên kéo quần, luôn có điểm vịn hoặc dùng kẹp giữ quần (pant clip) tránh tuột gây vấp ngã.',
+        rationale: 'Bảo tồn vai trò tự chăm sóc, nâng cao lòng tự trọng và giảm cảm giác bất lực sau đột quỵ.',
+        keywords: 'mac ao mac quan adl mot tay tu chu',
+        match: (s) => s.adl && s.phase !== 'hyperacute'
+      },
+      {
+        id: 'ex-neglect-vision',
+        title: 'Tập Quét Thị giác, Sửa Nhìn đôi & Lãng quên Nửa bên',
+        category: 'Thị giác – Không gian',
+        tier: 'clinician',
+        tierLabel: '🔴 KTV đánh giá & OKS/Lăng kính → 🟡 Gia đình nhắc quét',
+        grade: 'GRADE B+ (Clinical Pathways Ch.11)',
+        images: [
+          { src: 'images/fig_48_visual_field_deficits.webp', caption: 'Bản đồ khuyết thị trường theo vị trí tổn thương (24.3)' }
+        ],
+        steps: [
+          'Khuyết thị trường (bán manh): Tập liếc mắt nhanh vượt tầm 30°–40° sang bên mù mà KHÔNG quay đầu bù trừ; tập đọc trên dòng chữ có điểm neo màu đầu/cuối dòng.',
+          'Lãng quên không gian: Giai đoạn sớm dùng theo dõi trơn quang học (OKS/SPT) [GRADE B+]; giai đoạn bán cấp tập quét hàng ngang từ góc trên bên liệt và kích hoạt cử động tay liệt.',
+          'Nhìn đôi: Dùng miếng dán mờ điểm nhỏ (1 cm) hoặc dải băng mờ góc mũi trên mắt kính mắt không thuận thay vì bịt kín cả mắt.'
+        ],
+        dosage: '20–30 phút/buổi (tối thiểu 20 buổi cho OKS/SPT), tốt nhất vào buổi sáng khi tỉnh táo.',
+        progression: 'Quét tĩnh trên giấy/bàn → quét trong khi đi bộ và tránh vật cản.',
+        safety: 'TUYỆT ĐỐI KHÔNG đeo lăng kính thích nghi 10° khi đang đi bộ; dán băng màu nổi bật ở mép bậc thềm và cạnh bàn tại nhà.',
+        rationale: 'Quay đầu thay cho liếc mắt làm chậm phục hồi quét thị giác và dễ gây căng cổ.',
+        keywords: 'thi giac ban manh lang quen neglect nhin doi',
+        match: (s) => s.neglect
+      }
+    ];
+
+    const PRESETS = {
+      severe: {
+        patientName: 'Mẫu 1 – Giai đoạn bán cấp sớm, liệt nặng nửa người trái',
+        patientGoal: 'Ngồi vững mép giường không ngã, bảo vệ khớp vai trái không đau',
+        audience: 'all',
+        phase: 'subacute',
+        trunk: 'poor',
+        pusher: false,
+        mobility: 'fac01',
+        footdrop: false,
+        vestibular: false,
+        fallrisk: false,
+        ue: 'severe',
+        shoulder: true,
+        edema: true,
+        spasticity: false,
+        nonuse: false,
+        neglect: true,
+        mood: true,
+        fatigue: true,
+        adl: true,
+        dvt: false,
+        chf: false,
+        crps: false,
+        dysphagia: false
+      },
+      moderate: {
+        patientName: 'Mẫu 2 – Tháng thứ 2, đi có người đỡ (FAC 2), bán trật vai',
+        patientGoal: 'Tự đứng dậy từ ghế và đi bộ trong nhà bằng gậy 4 chân',
+        audience: 'all',
+        phase: 'subacute',
+        trunk: 'fair',
+        pusher: false,
+        mobility: 'fac23',
+        footdrop: true,
+        vestibular: false,
+        fallrisk: true,
+        ue: 'moderate',
+        shoulder: true,
+        edema: false,
+        spasticity: true,
+        nonuse: false,
+        neglect: false,
+        mood: false,
+        fatigue: true,
+        adl: true,
+        dvt: false,
+        chf: false,
+        crps: false,
+        dysphagia: false
+      },
+      mild: {
+        patientName: 'Mẫu 3 – Tháng thứ 7 (mạn tính), đi khá tốt, tay liệt nhẹ',
+        patientGoal: 'Dùng tay liệt cầm cốc nước và tự đi bộ ra công viên',
+        audience: 'all',
+        phase: 'chronic',
+        trunk: 'good',
+        pusher: false,
+        mobility: 'fac4',
+        footdrop: false,
+        vestibular: false,
+        fallrisk: true,
+        ue: 'mild',
+        shoulder: false,
+        edema: false,
+        spasticity: false,
+        nonuse: true,
+        neglect: false,
+        mood: true,
+        fatigue: false,
+        adl: true,
+        dvt: false,
+        chf: false,
+        crps: false,
+        dysphagia: false
+      }
+    };
+
+    const form = document.getElementById('patient-form');
+    const summarySection = document.getElementById('summary-section');
+    const alertsSection = document.getElementById('alerts-section');
+    const cardsContainer = document.getElementById('cards-container');
+    const supportSection = document.getElementById('support-section');
+    const exerciseCount = document.getElementById('exercise-count');
+    const keywordInput = document.getElementById('keyword-search');
+    const zoomDialog = document.getElementById('zoom-dialog');
+    const zoomImg = document.getElementById('zoom-img');
+    const zoomTitle = document.getElementById('zoom-title');
+    const zoomCaption = document.getElementById('zoom-caption');
+
+    function getState() {
+      const fd = new FormData(form);
+      return {
+        patientName: (fd.get('patientName') || '').toString().trim(),
+        patientGoal: (fd.get('patientGoal') || '').toString().trim(),
+        audience: fd.get('audience') || 'all',
+        phase: fd.get('phase') || 'subacute',
+        trunk: fd.get('trunk') || 'fair',
+        pusher: fd.has('pusher'),
+        mobility: fd.get('mobility') || 'fac23',
+        footdrop: fd.has('footdrop'),
+        vestibular: fd.has('vestibular'),
+        fallrisk: fd.has('fallrisk'),
+        ue: fd.get('ue') || 'moderate',
+        shoulder: fd.has('shoulder'),
+        edema: fd.has('edema'),
+        spasticity: fd.has('spasticity'),
+        nonuse: fd.has('nonuse'),
+        neglect: fd.has('neglect'),
+        mood: fd.has('mood'),
+        fatigue: fd.has('fatigue'),
+        adl: fd.has('adl'),
+        dvt: fd.has('dvt'),
+        chf: fd.has('chf'),
+        crps: fd.has('crps'),
+        dysphagia: fd.has('dysphagia')
+      };
+    }
+
+    function computeLevel(s) {
+      if (s.phase === 'hyperacute') {
+        return {
+          badge: 'GIAI ĐOẠN TỐI CẤP (< 24–48 GIỜ)',
+          title: 'Ưu tiên Ổn định Huyết động & Phòng Biến chứng Sớm',
+          strategy: 'Không tập nặng ra khỏi giường trong 24 giờ đầu (bằng chứng AVERT III). Huy động nhẹ sau 24–72 giờ khi huyết áp ổn định.',
+          dose: 'Kê gối đặt tư thế, xoay trở mỗi 2 giờ, tập thở và tầm vận động thụ động nhẹ nhàng.',
+          followup: 'Sàng lọc nuốt trong 24 giờ; lượng giá toàn diện TCT/TIS, SAFE/FMA-UE và MoCA khi tỉnh táo ổn định.'
+        };
+      }
+      if (s.mobility === 'fac01' || s.trunk === 'poor' || (s.ue === 'severe' && s.mobility !== 'fac4' && s.mobility !== 'fac5')) {
+        return {
+          badge: 'MỨC 1 – PHỤ THUỘC NẶNG / LIỆT NẶNG',
+          title: 'Phục hồi Thân mình Nền tảng, Bảo vệ Khớp vai & Kích hoạt Sớm',
+          strategy: 'Ngồi vững tĩnh, lăn trở – bắc cầu chọn lọc, Mirror Therapy + Arm Basis Training. Nếu bán cấp (< 3–6 tháng) tập bước lặp lại cường độ cao có hỗ trợ cơ học/2 KTV.',
+          dose: '2–3 giờ PHCN chuyên sâu/ngày (chi trên tối thiểu ≥ 2 giờ/tuần; tập gương 30 phút/ngày).',
+          followup: 'Đánh giá lại hàng tuần bằng TCT/TIS, FMA-UE (MCID = 5 điểm), kiểm tra đau vai SAAPS và da nẹp.'
+        };
+      }
+      if (s.mobility === 'fac23' || s.ue === 'moderate') {
+        return {
+          badge: 'MỨC 2 – PHỤ THUỘC TRUNG BÌNH / VẬN ĐỘNG TRỢ GIÚP',
+          title: 'Tái lập Thăng bằng Động, Đứng lên – Đi bộ Thực tế & Chịu lực Chi trên',
+          strategy: 'Tập thân mình Verheyden, đứng lên–ngồi xuống lặp lại nhiều, đi bộ thực tế ≥ 20 phút/buổi với AFO/gậy phù hợp, chịu lực tay liệt vào sinh hoạt.',
+          dose: 'Chi trên 2.5–5 giờ/tuần; 30–50 lần đứng lên/ngày; ≥ 20 phút đi bộ thực tế mỗi buổi.',
+          followup: 'Theo dõi FAC, 10MWT (hướng mốc 0.4–0.58 m/s), Berg Balance Scale và nhật ký dùng tay.'
+        };
+      }
+      if (s.mobility === 'fac4' || (s.ue === 'mild' && s.phase === 'subacute')) {
+        return {
+          badge: 'MỨC 3 – ĐỘC LẬP CÓ GIÁM SÁT / LIỆT NHẸ – VỪA',
+          title: 'Đảo ngược Quên dùng Tay liệt (mCIMT) & Tăng Tốc độ Dáng đi Cộng đồng',
+          strategy: 'mCIMT + Transfer Package (nếu đạt duỗi cổ tay/ngón), Arm Ability Training, tập mạch đi bộ hoặc máy chạy bộ tăng tiến tốc độ và cầu thang.',
+          dose: 'Tối thiểu ≥ 3 giờ/tuần tập chi trên (hoặc 2–3 giờ/ngày mCIMT) + 3–5 buổi/tuần đi bộ tăng tiến.',
+          followup: 'Kiểm tra MAL (AOU/QOM), ARAT/BBT/NHPT, 10MWT (mốc ≥ 0.8 m/s), TUG nhiệm vụ kép.'
+        };
+      }
+      return {
+        badge: 'MỨC 4 – TÁI HÒA NHẬP CỘNG ĐỒNG & DUY TRÌ MẠN TÍNH',
+        title: 'Tự chủ Tập luyện Cường độ cao, Sức bền Tim mạch & Phòng Thoái lui',
+        strategy: 'Lồng ghép vận động chi trên vào công việc/sở thích thật; duy trì tập aerobic + kháng lực cải thiện đồng thời sức bền đi bộ và nhận thức.',
+        dose: 'Chi trên ≥ 3 giờ/tuần tự chủ + Aerobic ≥ 3 buổi/tuần × ≥ 20 phút (theo dõi nhịp tim/huyết áp).',
+        followup: 'Tái đánh giá định kỳ mỗi 6 tháng: 6MWT, tốc độ 1.2–1.33 m/s, sàng lọc MoCA/HADS/FSS.'
+      };
+    }
+
+    function buildAlerts(s) {
+      const alerts = [];
+      if (s.phase === 'hyperacute') {
+        alerts.push('Cảnh báo 24 giờ đầu (AVERT III): KHÔNG tập đứng/đi cường độ cao quá sớm trong 24h đầu; chỉ vận động nhẹ tại giường khi huyết động ổn định.');
+      }
+      if (s.dysphagia) {
+        alerts.push('Cảnh báo Đường thở: KHÔNG cho ăn uống hoặc uống thuốc bằng miệng khi chưa qua sàng lọc nuốt trong 24 giờ; ngồi thẳng > 2 giờ sau ăn qua ống thông.');
+      }
+      if (s.dvt) {
+        alerts.push('CỜ ĐỎ HUYẾT KHỐI / NHIỄM TRÙNG: NGƯNG NGAY mọi xoa bóp phù nề (MEM), bơm hơi nén và vận động thụ động mạnh chi sưng nóng đỏ; chuyển bác sĩ cấp cứu.');
+      }
+      if (s.chf) {
+        alerts.push('Chống chỉ định Dẫn lưu Phù nề: KHÔNG thực hiện xoa bóp MEM chuyên sâu ở người suy tim sung huyết (nguy cơ quá tải dịch về tim) hoặc tiền sử nạo hạch nách.');
+      }
+      if (s.crps) {
+        alerts.push('Cảnh báo Hội chứng Vai–Bàn tay (CRPS I): KHÔNG kéo thụ động vai quá 90°; người bệnh KHÔNG tự dùng tay lành kéo ngón tay liệt; CẤM lấy máu/tiêm truyền vào tay liệt.');
+      }
+      if (s.pusher) {
+        alerts.push('Quy tắc Hội chứng Đẩy (Pusher): CẤM đẩy nắn thẳng bằng tay và CẤM dùng thanh song song/gậy cứng ở giai đoạn đầu; luôn sử dụng mốc thị giác thẳng đứng.');
+      }
+      if (s.shoulder) {
+        alerts.push('Bảo vệ Khớp vai: CẤM tập kéo ròng rọc qua đầu và không kéo nắm cánh tay/nách bên liệt khi đỡ ngồi dậy hoặc đi lại.');
+      }
+      return alerts;
+    }
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function renderSummary(s, level) {
+      summarySection.replaceChildren();
+      const top = el('div', 'summary-top');
+      const left = el('div');
+      left.appendChild(el('span', 'level-badge', level.badge));
+      left.appendChild(el('h2', '', level.title));
+      if (s.patientName || s.patientGoal) {
+        const sub = [];
+        if (s.patientName) sub.push('Hồ sơ: ' + s.patientName);
+        if (s.patientGoal) sub.push('Mục tiêu ưu tiên: ' + s.patientGoal);
+        left.appendChild(el('p', '', sub.join(' | ')));
+      }
+      top.appendChild(left);
+      summarySection.appendChild(top);
+
+      const grid = el('div', 'meta-grid');
+      const b1 = el('div', 'meta-box');
+      b1.appendChild(el('strong', '', 'Chiến lược trọng tâm: '));
+      b1.appendChild(document.createTextNode(level.strategy));
+
+      const b2 = el('div', 'meta-box');
+      b2.appendChild(el('strong', '', 'Liều lượng bằng chứng: '));
+      b2.appendChild(document.createTextNode(level.dose));
+
+      const b3 = el('div', 'meta-box');
+      b3.appendChild(el('strong', '', 'Theo dõi tiến bộ (Phần 6): '));
+      b3.appendChild(document.createTextNode(level.followup));
+
+      grid.append(b1, b2, b3);
+      summarySection.appendChild(grid);
+    }
+
+    function renderAlerts(alerts) {
+      alertsSection.replaceChildren();
+      if (!alerts.length) {
+        alertsSection.hidden = true;
+        return;
+      }
+      alertsSection.hidden = false;
+      alertsSection.appendChild(el('h3', '', '⚠ Cảnh báo An toàn & Chống chỉ định Bắt buộc'));
+      const ul = el('ul');
+      alerts.forEach(msg => ul.appendChild(el('li', '', msg)));
+      alertsSection.appendChild(ul);
+    }
+
+    function renderCards(s) {
+      cardsContainer.replaceChildren();
+      const q = keywordInput.value.trim().toLowerCase();
+
+      const filtered = EXERCISES.filter(ex => {
+        if (!ex.match(s)) return false;
+        if (s.audience === 'self' && ex.tier !== 'self') return false;
+        if (s.audience === 'home' && ex.tier === 'clinician') return false;
+        if (s.audience === 'clinician' && ex.tier !== 'clinician') return false;
+        if (q) {
+          const hay = (ex.title + ' ' + ex.category + ' ' + ex.keywords + ' ' + ex.steps.join(' ')).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      exerciseCount.textContent = filtered.length + ' bài tập phù hợp';
+
+      if (!filtered.length) {
+        const empty = el('div', 'summary-banner');
+        empty.appendChild(el('p', '', 'Không có bài tập nào khớp bộ lọc hiện tại. Hãy thử đổi chế độ "Hiển thị tất cả" hoặc xóa từ khóa tìm kiếm.'));
+        cardsContainer.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(ex => {
+        const card = el('article', 'ex-card');
+
+        const header = el('div', 'card-header');
+        const tags = el('div', 'card-tags');
+        tags.appendChild(el('span', 'tag tag-cat', ex.category));
+
+        const tierClass = ex.tier === 'self' ? 'tag-self' : (ex.tier === 'caregiver' ? 'tag-caregiver' : 'tag-clinician');
+        tags.appendChild(el('span', 'tag ' + tierClass, ex.tierLabel));
+        tags.appendChild(el('span', 'tag tag-grade', ex.grade));
+
+        header.appendChild(tags);
+        header.appendChild(el('h3', '', ex.title));
+        card.appendChild(header);
+
+        if (ex.images && ex.images.length) {
+          const media = el('div', 'card-media');
+          ex.images.forEach(imgInfo => {
+            const fig = el('figure');
+            const btn = el('button', 'img-zoom-btn');
+            btn.type = 'button';
+            btn.setAttribute('aria-label', 'Phóng to hình: ' + imgInfo.caption);
+
+            const img = document.createElement('img');
+            img.src = imgInfo.src;
+            img.alt = imgInfo.caption;
+            img.loading = 'lazy';
+            btn.appendChild(img);
+
+            btn.addEventListener('click', () => {
+              zoomImg.src = imgInfo.src;
+              zoomImg.alt = imgInfo.caption;
+              zoomTitle.textContent = ex.title;
+              zoomCaption.textContent = imgInfo.caption;
+              zoomDialog.showModal();
+            });
+
+            fig.appendChild(btn);
+            fig.appendChild(el('figcaption', '', imgInfo.caption));
+            media.appendChild(fig);
+          });
+          card.appendChild(media);
+        }
+
+        const body = el('div', 'card-body');
+        const ol = el('ol');
+        ex.steps.forEach(st => ol.appendChild(el('li', '', st)));
+        body.appendChild(ol);
+
+        const doseP = el('p');
+        doseP.appendChild(el('strong', '', 'Liều lượng: '));
+        doseP.appendChild(document.createTextNode(ex.dosage));
+        body.appendChild(doseP);
+
+        const progP = el('p');
+        progP.appendChild(el('strong', '', 'Tiêu chí tăng tiến: '));
+        progP.appendChild(document.createTextNode(ex.progression));
+        body.appendChild(progP);
+
+        const safeDiv = el('div', 'safety-box');
+        safeDiv.appendChild(el('strong', '', 'Lưu ý an toàn: '));
+        safeDiv.appendChild(document.createTextNode(ex.safety));
+        body.appendChild(safeDiv);
+
+        const det = el('details', 'rationale');
+        det.appendChild(el('summary', '', 'Cơ sở sinh cơ học & lâm sàng'));
+        det.appendChild(el('p', '', ex.rationale));
+        body.appendChild(det);
+
+        card.appendChild(body);
+        cardsContainer.appendChild(card);
+      });
+    }
+
+    function renderSupport(s) {
+      supportSection.replaceChildren();
+      supportSection.appendChild(el('h2', '', 'Hướng dẫn Tâm lý, Gia đình & Môi trường Nhà ở cho Ca bệnh'));
+
+      const grid = el('div', 'support-grid');
+
+      const items = [];
+      items.push({
+        title: 'Duy trì Động lực & Tính Tự chủ (G-AP)',
+        text: 'Đặt mục tiêu cụ thể theo chuẩn RUMBA/SMARTER và hỏi mức tự tin (1–10); nếu dưới 7/10 cần chia nhỏ bước tập. Lập sẵn Kế hoạch Đối phó khi mệt mỏi hoặc nản lòng.'
+      });
+
+      if (s.mood) {
+        items.push({
+          title: 'Can thiệp Tâm lý – Trầm cảm / Lo âu / Thất ngôn',
+          text: 'Thực hiện Giáo dục tâm lý chủ động [GRADE B+], Phỏng vấn tạo động lực (MI) và Giải quyết vấn đề 5 bước (PST). Nếu thất ngôn dùng liệu pháp CALM. Cân nhắc SSRIs [GRADE B+] nếu trầm cảm hoặc khóc cười không kiểm soát kéo dài.'
+        });
+      }
+
+      if (s.fatigue) {
+        items.push({
+          title: 'Kiểm soát Mệt mỏi Sau đột quỵ (PSF)',
+          text: 'Chia nhỏ buổi tập thành các hiệp ngắn 10–15 phút xen kẽ nghỉ ngơi chủ động; tập bảo tồn năng lượng (ngồi khi rửa mặt/nấu ăn); duy trì vận động nhẹ – vừa đều đặn.'
+        });
+      }
+
+      items.push({
+        title: 'Vai trò Người nhà: Hỗ trợ Tối thiểu – Chống Kiệt sức',
+        text: 'Học kỹ thuật qua thực hành Teach-Back. Chuẩn bị sẵn môi trường và chỉ nhắc lời từng bước, KHÔNG làm thay việc người bệnh tự làm được. Chia ca chăm sóc để tránh kiệt sức (40.2% người chăm sóc có nguy cơ trầm cảm).'
+      });
+
+      if (s.adl || s.fallrisk) {
+        items.push({
+          title: 'Cải tạo An toàn Phòng ngã tại Nhà (Chương 30)',
+          text: 'Dẹp bỏ thảm chùi chân rời và dây điện vướng; gắn tay vịn tường chịu lực ở bồn cầu (cao 84–91.6 cm) & ghế tắm có tựa; giữ nước nóng ≤ 46°C; lắp đèn ngủ ban đêm dẫn đường ra nhà vệ sinh.'
+        });
+      }
+
+      items.forEach(it => {
+        const box = el('div', 'support-item');
+        box.appendChild(el('h3', '', it.title));
+        box.appendChild(el('p', '', it.text));
+        grid.appendChild(box);
+      });
+
+      if (s.adl || s.fallrisk) {
+        const imgBox = el('div', 'support-item');
+        imgBox.appendChild(el('h3', '', 'Hình tham chiếu Tay vịn & Bảng kiểm Té ngã'));
+        const row = el('div', 'card-media');
+        [
+          { src: 'images/fig_49_home_toilet_grab_bars.webp', caption: 'Kích thước tay vịn bồn cầu (30.16)' },
+          { src: 'images/fig_50_home_fall_checklist.webp', caption: 'Bảng kiểm 6 khu vực phòng ngã (30.21)' }
+        ].forEach(info => {
+          const fig = el('figure');
+          const btn = el('button', 'img-zoom-btn');
+          btn.type = 'button';
+          btn.setAttribute('aria-label', 'Phóng to hình: ' + info.caption);
+          const im = document.createElement('img');
+          im.src = info.src;
+          im.alt = info.caption;
+          im.loading = 'lazy';
+          btn.appendChild(im);
+          btn.addEventListener('click', () => {
+            zoomImg.src = info.src;
+            zoomImg.alt = info.caption;
+            zoomTitle.textContent = info.caption;
+            zoomCaption.textContent = info.caption;
+            zoomDialog.showModal();
+          });
+          fig.appendChild(btn);
+          fig.appendChild(el('figcaption', '', info.caption));
+          row.appendChild(fig);
+        });
+        imgBox.appendChild(row);
+        grid.appendChild(imgBox);
+      }
+
+      supportSection.appendChild(grid);
+    }
+
+    function updateAll() {
+      const s = getState();
+      const level = computeLevel(s);
+      const alerts = buildAlerts(s);
+      renderSummary(s, level);
+      renderAlerts(alerts);
+      renderCards(s);
+      renderSupport(s);
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      Object.entries(p).forEach(([k, val]) => {
+        const controls = form.elements[k];
+        if (!controls) return;
+        if (controls instanceof RadioNodeList) {
+          controls.value = val;
+        } else if (controls.type === 'checkbox') {
+          controls.checked = Boolean(val);
+        } else {
+          controls.value = val;
+        }
+      });
+      updateAll();
+    }
+
+    form.addEventListener('change', updateAll);
+    form.addEventListener('input', updateAll);
+    keywordInput.addEventListener('input', () => renderCards(getState()));
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      form.reset();
+      keywordInput.value = '';
+      updateAll();
+    });
+
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+    document.getElementById('zoom-close').addEventListener('click', () => zoomDialog.close());
+    zoomDialog.addEventListener('click', (e) => {
+      if (e.target === zoomDialog) zoomDialog.close();
+    });
+
+    updateAll();
+  </script>
+</body>
+</html>

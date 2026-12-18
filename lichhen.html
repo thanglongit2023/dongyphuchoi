@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Lịch Hẹn Chiều &amp; Tối — Đông Y Phục Hồi</title>
+  <!-- Load Inter & Noto Serif fonts for clean clinical legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              DEFAULT: '#1E3A34',
+              light: '#294E46',
+              dark: '#142823',
+              tint: '#EDF3F1'
+            },
+            gold: {
+              DEFAULT: '#C8A96A',
+              dark: '#8C6D2F',
+              light: '#E6D6B3',
+              tint: '#FAF6EC'
+            },
+            ivory: '#F7F5F0',
+            line: '#E2DDD2'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['"Noto Serif"', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #F7F5F0;
+      color: #1F2937;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #EFECE6; }
+    ::-webkit-scrollbar-thumb { background: #C7C1B4; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #9C9486; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim { animation: toastIn 0.2s ease-out forwards; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .day-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24">
+
+  <!-- =========================================================
+       HEADER: Nhận diện thương hiệu & nút thao tác nhanh
+  ========================================================== -->
+  <header class="bg-forest text-ivory border-b border-forest-dark sticky top-0 z-40 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Inline SVG emblem -->
+        <div class="w-11 h-11 rounded-xl bg-forest-dark border border-gold/40 flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 40 40" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Đông Y Phục Hồi">
+            <rect x="7" y="10" width="26" height="22" rx="4" stroke="#C8A96A" stroke-width="2"/>
+            <path d="M13 6V12M27 6V12M7 17H33" stroke="#C8A96A" stroke-width="2" stroke-linecap="round"/>
+            <path d="M15 24L18.5 27.5L25.5 20.5" stroke="#C8A96A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-serif text-lg sm:text-xl font-bold tracking-tight text-ivory truncate">Lịch Hẹn Chiều &amp; Tối</h1>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-forest-light text-gold-light border border-gold/30 whitespace-nowrap">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              T2–T6: tối đa 2 ca chiều · T7–CN: linh hoạt
+            </span>
+          </div>
+          <p class="text-xs text-ivory/75 truncate">Đông Y Phục Hồi · Long Xuyên – Thốt Nốt – An Giang</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnAddNextWeek" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gold text-forest-dark font-semibold text-xs sm:text-sm hover:bg-gold-light transition shadow-sm cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Thêm 7 ngày tiếp
+        </button>
+        <button id="btnOpenDataModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-forest-light text-ivory border border-ivory/15 hover:bg-forest-dark transition text-xs sm:text-sm font-medium cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Sao lưu / Sheet
+        </button>
+        <button id="btnPrint" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-forest-light text-ivory border border-ivory/15 hover:bg-forest-dark transition text-xs sm:text-sm font-medium cursor-pointer" title="In lịch hẹn">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span class="hidden sm:inline">In lịch</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation tabs -->
+    <nav class="bg-white border-b border-line text-slate-700">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto">
+        <button type="button" data-view="cards" class="view-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Lịch theo ngày
+          <span id="openCountBadge" class="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0</span>
+        </button>
+        <button type="button" data-view="table" class="view-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          Bảng chi tiết
+        </button>
+        <button type="button" data-view="rules" class="view-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition whitespace-nowrap cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          Khung mẫu tuần &amp; Quy tắc
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- =========================================================
+       MAIN CONTAINER
+  ========================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- KPI SUMMARY STRIP -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="bg-white border border-line rounded-2xl p-3.5 shadow-xs">
+        <div class="text-[11px] font-medium text-slate-500">Ca còn trống</div>
+        <div id="kpiOpen" class="text-2xl font-bold text-emerald-700 mt-0.5">0</div>
+        <div id="kpiOpenSub" class="text-[11px] text-slate-400 mt-0.5">Chiều: 0 · Tối: 0</div>
+      </div>
+      <div class="bg-white border border-line rounded-2xl p-3.5 shadow-xs">
+        <div class="text-[11px] font-medium text-slate-500">Chờ xác nhận</div>
+        <div id="kpiPending" class="text-2xl font-bold text-amber-600 mt-0.5">0</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Đang giữ chỗ Zalo</div>
+      </div>
+      <div class="bg-white border border-line rounded-2xl p-3.5 shadow-xs">
+        <div class="text-[11px] font-medium text-slate-500">Đã chốt lịch</div>
+        <div id="kpiBooked" class="text-2xl font-bold text-forest mt-0.5">0</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Sẵn sàng đi ca</div>
+      </div>
+      <div class="bg-white border border-line rounded-2xl p-3.5 shadow-xs">
+        <div class="text-[11px] font-medium text-slate-500">Đã hoàn thành</div>
+        <div id="kpiDone" class="text-2xl font-bold text-sky-700 mt-0.5">0</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Đã thực hiện xong</div>
+      </div>
+      <div class="bg-white border border-line rounded-2xl p-3.5 shadow-xs">
+        <div class="text-[11px] font-medium text-slate-500">Tỷ lệ lấp đầy</div>
+        <div id="kpiFillRate" class="text-2xl font-bold text-gold-dark mt-0.5">0%</div>
+        <div id="kpiLockedSub" class="text-[11px] text-slate-400 mt-0.5">Khóa/Nghỉ: 0 ca</div>
+      </div>
+      <div class="bg-white border border-line rounded-2xl p-3.5 shadow-xs">
+        <div class="text-[11px] font-medium text-slate-500">Doanh thu dự kiến</div>
+        <div id="kpiRevenue" class="text-xl sm:text-2xl font-bold text-forest font-serif mt-0.5 truncate">0đ</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Tổng ca chờ/chốt/xong</div>
+      </div>
+    </section>
+
+    <!-- FILTER TOOLBAR (visible in Cards & Table views) -->
+    <section id="filterToolbar" class="bg-white border border-line rounded-2xl p-3.5 shadow-xs space-y-3 no-print">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="relative flex-1 min-w-[200px]">
+          <input id="filterSearch" type="text" placeholder="Tìm tên khách, SĐT, mã ca, ngày (VD: 19/12)..." class="w-full rounded-xl border border-line bg-[#FCFBFA] pl-9 pr-3 py-2 text-xs sm:text-sm outline-none focus:border-forest focus:bg-white transition" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+
+        <select id="filterStatus" class="rounded-xl border border-line px-3 py-2 text-xs sm:text-sm bg-white outline-none focus:border-forest cursor-pointer">
+          <option value="ALL">Tất cả trạng thái</option>
+          <option value="Trống">Chỉ ca Trống</option>
+          <option value="ACTIVE">Đã có khách (Chờ + Chốt)</option>
+          <option value="Chờ xác nhận">Chờ xác nhận</option>
+          <option value="Đã chốt lịch">Đã chốt lịch</option>
+          <option value="Đã hoàn thành">Đã hoàn thành</option>
+          <option value="Khóa/Nghỉ">Khóa/Nghỉ</option>
+        </select>
+
+        <select id="filterSession" class="rounded-xl border border-line px-3 py-2 text-xs sm:text-sm bg-white outline-none focus:border-forest cursor-pointer">
+          <option value="ALL">Tất cả buổi</option>
+          <option value="Chiều">Chỉ buổi Chiều</option>
+          <option value="Tối">Chỉ buổi Tối</option>
+          <option value="WEEKEND">Chỉ Thứ 7 &amp; Chủ nhật (Linh hoạt)</option>
+        </select>
+
+        <select id="filterZone" class="rounded-xl border border-line px-3 py-2 text-xs sm:text-sm bg-white outline-none focus:border-forest cursor-pointer">
+          <option value="ALL">Tất cả khu vực</option>
+          <option value="Long Xuyên">Long Xuyên</option>
+          <option value="Thốt Nốt">Thốt Nốt</option>
+          <option value="Linh hoạt">Linh hoạt / Cuối tuần</option>
+          <option value="Online">Dự phòng / Online</option>
+        </select>
+
+        <button id="btnResetFilters" type="button" class="px-3 py-2 rounded-xl border border-line bg-ivory hover:bg-gold-tint text-xs font-semibold text-slate-700 transition cursor-pointer">
+          Xóa lọc
+        </button>
+      </div>
+
+      <!-- Quick rule reminder bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line/70 text-[11px] text-slate-600">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Trống (bấm <strong>+ Chọn</strong> để gom 2 giờ gửi Zalo)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Chờ xác nhận</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-forest"></span> Đã chốt lịch</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> Khóa/Nghỉ</span>
+        </div>
+        <button id="btnAddCustomDate" type="button" class="font-semibold text-forest hover:underline cursor-pointer">
+          + Thêm ngày lẻ khác
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 1: LỊCH THEO NGÀY (DAY CARDS)
+    ========================================================== -->
+    <section id="view-cards" class="view-panel space-y-4">
+      <div id="dayCardsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 2: BẢNG CHI TIẾT (TABLE VIEW)
+    ========================================================== -->
+    <section id="view-table" class="view-panel hidden bg-white border border-line rounded-2xl shadow-xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-ivory text-forest border-b border-line text-[11px] uppercase tracking-wider">
+            <tr>
+              <th class="py-3 px-3">Mã ca &amp; Ngày</th>
+              <th class="py-3 px-3">Buổi / Giờ</th>
+              <th class="py-3 px-3">Trạng thái</th>
+              <th class="py-3 px-3">Khách hàng &amp; Dịch vụ</th>
+              <th class="py-3 px-3 hidden md:table-cell">Khu vực / Ghi chú</th>
+              <th class="py-3 px-3 text-right">Dự kiến</th>
+              <th class="py-3 px-3 text-right no-print">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="slotsTableBody" class="divide-y divide-line">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 3: KHUNG MẪU TUẦN & QUY TẮC VẬN HÀNH
+    ========================================================== -->
+    <section id="view-rules" class="view-panel hidden space-y-4">
+      <div class="bg-white border border-line rounded-2xl p-5 shadow-xs space-y-4">
+        <div>
+          <h2 class="font-serif text-lg sm:text-xl font-bold text-forest">Ma trận khung giờ mẫu theo tuần</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Cấu trúc chuẩn giúp tối ưu quãng đường di chuyển và giữ sức bền chuyên môn.</p>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse border border-line rounded-xl overflow-hidden">
+            <thead>
+              <tr class="bg-forest text-ivory">
+                <th class="p-2.5 border border-forest-light text-left">Ca / Buổi</th>
+                <th class="p-2.5 border border-forest-light text-left">Khung giờ</th>
+                <th class="p-2.5 border border-forest-light text-center">Thứ 2</th>
+                <th class="p-2.5 border border-forest-light text-center">Thứ 3</th>
+                <th class="p-2.5 border border-forest-light text-center">Thứ 4</th>
+                <th class="p-2.5 border border-forest-light text-center">Thứ 5</th>
+                <th class="p-2.5 border border-forest-light text-center">Thứ 6</th>
+                <th class="p-2.5 border border-forest-light text-center bg-gold/25 text-gold-light">Thứ 7 (Linh hoạt)</th>
+                <th class="p-2.5 border border-forest-light text-center bg-gold/25 text-gold-light">Chủ nhật (Linh hoạt)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              <tr class="bg-gold-tint/40">
+                <td class="p-2.5 font-bold text-gold-dark border border-line">S1 · Sáng</td>
+                <td class="p-2.5 font-mono border border-line">08:30 – 09:45</td>
+                <td class="p-2.5 text-center text-slate-400 border border-line" colspan="5">Không mở (dành cho lịch chính ban ngày)</td>
+                <td class="p-2.5 text-center font-semibold text-gold-dark border border-line">Linh hoạt LX / TN</td>
+                <td class="p-2.5 text-center font-semibold text-gold-dark border border-line">Linh hoạt / Online</td>
+              </tr>
+              <tr>
+                <td class="p-2.5 font-bold text-forest border border-line">C1 · Chiều 1</td>
+                <td class="p-2.5 font-mono border border-line">13:30 – 14:45</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-sky-50/70 text-sky-900 font-medium border border-line">Thốt Nốt</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-sky-50/70 text-sky-900 font-medium border border-line">Thốt Nốt</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-gold-tint text-gold-dark font-semibold border border-line">Linh hoạt (thêm ca tự do)</td>
+                <td class="p-2.5 text-center bg-gold-tint text-gold-dark font-semibold border border-line">Linh hoạt / Online</td>
+              </tr>
+              <tr>
+                <td class="p-2.5 font-bold text-forest border border-line">C2 · Chiều 2</td>
+                <td class="p-2.5 font-mono border border-line">15:15 – 16:30</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-sky-50/70 text-sky-900 font-medium border border-line">Thốt Nốt</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-sky-50/70 text-sky-900 font-medium border border-line">Thốt Nốt</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-gold-tint text-gold-dark font-semibold border border-line">Linh hoạt (thêm ca tự do)</td>
+                <td class="p-2.5 text-center bg-gold-tint text-gold-dark font-semibold border border-line">Linh hoạt / Online</td>
+              </tr>
+              <tr>
+                <td class="p-2.5 font-bold text-slate-700 border border-line">T1 · Tối 1</td>
+                <td class="p-2.5 font-mono border border-line">17:30 – 18:45</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-sky-50/70 text-sky-900 font-medium border border-line">Thốt Nốt</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-sky-50/70 text-sky-900 font-medium border border-line">Thốt Nốt</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-gold-tint text-gold-dark font-semibold border border-line">Linh hoạt</td>
+                <td class="p-2.5 text-center bg-slate-100 text-slate-500 border border-line">Nghỉ / Mở khi cần</td>
+              </tr>
+              <tr>
+                <td class="p-2.5 font-bold text-slate-700 border border-line">T2 · Tối 2</td>
+                <td class="p-2.5 font-mono border border-line">19:15 – 20:30</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-sky-50/70 text-sky-900 font-medium border border-line">Thốt Nốt</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-sky-50/70 text-sky-900 font-medium border border-line">Thốt Nốt</td>
+                <td class="p-2.5 text-center bg-emerald-50/70 text-emerald-900 font-medium border border-line">Long Xuyên</td>
+                <td class="p-2.5 text-center bg-gold-tint text-gold-dark font-semibold border border-line">Linh hoạt</td>
+                <td class="p-2.5 text-center bg-slate-100 text-slate-500 border border-line">Nghỉ / Mở khi cần</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white border border-line rounded-2xl p-5 shadow-xs space-y-2.5">
+          <h3 class="font-bold text-sm text-forest">Quy tắc giới hạn tải &amp; bảo vệ chất lượng buổi làm</h3>
+          <ul class="space-y-2 text-xs text-slate-700 leading-relaxed list-disc pl-4">
+            <li><strong>Buổi chiều ngày thường (T2–T6) tối đa 2 ca:</strong> Cố định 2 khung <code>13:30–14:45</code> và <code>15:15–16:30</code>, không nhận nhồi thêm ca thứ 3 vào buổi chiều để đảm bảo đủ thời gian di chuyển và giữ chất lượng tay nghề.</li>
+            <li><strong>Thứ 7 &amp; Chủ nhật linh hoạt hoàn toàn:</strong> Có thể bấm <em>+ Thêm ca linh hoạt</em> ngay trên thẻ ngày T7/CN để mở thêm ca sáng, chiều hoặc giờ lẻ theo nhu cầu thực tế của gia đình bệnh nhân.</li>
+            <li><strong>Thời gian đệm:</strong> Cách 30 phút giữa các ca cùng buổi để di chuyển &amp; vệ sinh đồ nghề; nghỉ 60 phút giữa C2 (16:30) và T1 (17:30).</li>
+          </ul>
+        </div>
+
+        <div class="bg-white border border-line rounded-2xl p-5 shadow-xs space-y-2.5">
+          <h3 class="font-bold text-sm text-forest">Gợi ý xếp lịch theo nhóm đối tượng</h3>
+          <ul class="space-y-2 text-xs text-slate-700 leading-relaxed list-disc pl-4">
+            <li><strong>Ca Sau đột quỵ / người lớn tuổi:</strong> Ưu tiên xếp vào <strong>buổi Chiều (C1–C2)</strong> hoặc sáng T7/CN — thời điểm bệnh nhân tỉnh táo và có người chăm sóc chính ở nhà cùng nghe hướng dẫn bảo vệ khớp vai.</li>
+            <li><strong>Ca Cổ vai gáy / đau lưng dân văn phòng:</strong> Ưu tiên xếp vào <strong>buổi Tối (T1–T2)</strong> sau giờ tan làm.</li>
+            <li><strong>Quy tắc báo đổi lịch:</strong> Hai bên thông báo trước tối thiểu <strong>04 giờ</strong> qua Zalo/điện thoại. Luôn kiểm tra an toàn cờ đỏ trước khi chốt ca mới.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       FLOATING QUICK-PICK BAR: Chép nhanh 2 khung giờ trống gửi Zalo
+  ========================================================== -->
+  <div id="quickPickBar" class="hidden fixed bottom-0 inset-x-0 z-40 bg-forest text-ivory border-t-2 border-gold shadow-2xl no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="font-bold text-gold uppercase tracking-wider">Đã chọn gửi khách:</span>
+        <span id="pickBadge1" class="px-2.5 py-1 rounded-lg bg-forest-light border border-gold/40 font-medium"></span>
+        <span id="pickBadge2" class="hidden px-2.5 py-1 rounded-lg bg-forest-light border border-gold/40 font-medium"></span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="pickTemplateType" class="rounded-xl bg-forest-dark border border-gold/40 text-ivory text-xs px-2.5 py-2 outline-none cursor-pointer">
+          <option value="CXK">Mẫu chốt lịch CXK</option>
+          <option value="STROKE">Mẫu chốt lịch Sau đột quỵ</option>
+          <option value="SHORT">Chỉ 2 khung giờ ngắn gọn</option>
+        </select>
+        <button id="btnCopyPickedSlots" type="button" class="px-3.5 py-2 rounded-xl bg-gold text-forest-dark font-bold text-xs hover:bg-gold-light transition cursor-pointer">
+          Sao chép tin Zalo
+        </button>
+        <button id="btnMarkPickedPending" type="button" class="px-3 py-2 rounded-xl bg-amber-500 text-white font-semibold text-xs hover:bg-amber-600 transition cursor-pointer">
+          Đặt = Chờ xác nhận
+        </button>
+        <button id="btnClearPicked" type="button" class="px-2.5 py-2 rounded-xl bg-forest-light hover:bg-forest-dark text-ivory/80 text-xs font-medium cursor-pointer">
+          Bỏ chọn
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 1: CHỈNH SỬA / ĐẶT LỊCH CA
+  ========================================================== -->
+  <div id="slotModal" class="hidden fixed inset-0 z-50 bg-forest-dark/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-line max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="px-5 py-4 border-b border-line flex items-center justify-between bg-[#FCFBFA] sticky top-0 z-10">
+        <div>
+          <h3 id="slotModalTitle" class="font-serif font-bold text-lg text-forest">Cập nhật ca hẹn</h3>
+          <p id="slotModalMeta" class="text-xs text-slate-500 font-mono"></p>
+        </div>
+        <button type="button" data-close="slotModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 text-xl cursor-pointer">&times;</button>
+      </div>
+
+      <form id="slotForm" class="p-5 space-y-3.5 text-xs sm:text-sm">
+        <input id="fSlotId" type="hidden" />
+
+        <!-- Warning banner if weekday afternoon is already at cap -->
+        <div id="afternoonCapWarning" class="hidden rounded-xl p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs leading-relaxed">
+          <strong>Lưu ý giới hạn:</strong> Ngày thường (T2–T6) đã đủ tối đa <strong>2/2 ca buổi chiều</strong>. Hãy chuyển khách sang buổi tối hoặc sang ngày khác/T7–CN.
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fStatus" class="block font-semibold text-slate-600 mb-1">Trạng thái ca *</label>
+            <select id="fStatus" class="w-full rounded-xl border border-line px-3 py-2 bg-white outline-none focus:border-forest">
+              <option value="Trống">Trống</option>
+              <option value="Chờ xác nhận">Chờ xác nhận</option>
+              <option value="Đã chốt lịch">Đã chốt lịch</option>
+              <option value="Đã hoàn thành">Đã hoàn thành</option>
+              <option value="Khóa/Nghỉ">Khóa/Nghỉ</option>
+              <option value="Đã hủy">Đã hủy</option>
+            </select>
+          </div>
+          <div>
+            <label for="fTimeRange" class="block font-semibold text-slate-600 mb-1">Khung giờ</label>
+            <input id="fTimeRange" type="text" placeholder="13:30 – 14:45" class="w-full rounded-xl border border-line px-3 py-2 font-mono outline-none focus:border-forest" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fService" class="block font-semibold text-slate-600 mb-1">Loại dịch vụ</label>
+            <select id="fService" class="w-full rounded-xl border border-line px-3 py-2 bg-white outline-none focus:border-forest">
+              <option value="">— Chưa chọn —</option>
+              <option value="Đánh giá đầu vào (60p)">Đánh giá đầu vào (60p) · 250–300k</option>
+              <option value="Gói CXK 5 buổi">Gói CXK 5 buổi · 1.85tr</option>
+              <option value="Gói CXK 10 buổi">Gói CXK 10 buổi · 3.8tr</option>
+              <option value="Gói Đột quỵ 12 buổi">Gói Đột quỵ 12 buổi · 5.0tr</option>
+              <option value="Gói Đột quỵ 20 buổi">Gói Đột quỵ 20 buổi · 7.5tr</option>
+              <option value="Tư vấn online / Đai FIR">Tư vấn online / Đai FIR</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
+          <div>
+            <label for="fRevenue" class="block font-semibold text-slate-600 mb-1">Doanh thu dự kiến (VNĐ)</label>
+            <input id="fRevenue" type="number" min="0" step="10000" placeholder="VD: 300000" class="w-full rounded-xl border border-line px-3 py-2 font-mono outline-none focus:border-forest" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fCustomer" class="block font-semibold text-slate-600 mb-1">Tên khách hàng</label>
+            <input id="fCustomer" type="text" placeholder="VD: Chú Tư Bình Đức" class="w-full rounded-xl border border-line px-3 py-2 outline-none focus:border-forest" />
+          </div>
+          <div>
+            <label for="fPhone" class="block font-semibold text-slate-600 mb-1">SĐT / Zalo</label>
+            <input id="fPhone" type="text" placeholder="VD: 0912 xxx xxx" class="w-full rounded-xl border border-line px-3 py-2 outline-none focus:border-forest" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fZone" class="block font-semibold text-slate-600 mb-1">Khu vực thực tế</label>
+            <select id="fZone" class="w-full rounded-xl border border-line px-3 py-2 bg-white outline-none focus:border-forest">
+              <option value="">— Chưa chọn —</option>
+              <option value="Long Xuyên">Long Xuyên</option>
+              <option value="Thốt Nốt">Thốt Nốt</option>
+              <option value="An Giang khác">An Giang khác</option>
+              <option value="Cần Thơ (gần)">Cần Thơ (gần)</option>
+              <option value="Online / Từ xa">Online / Từ xa</option>
+            </select>
+          </div>
+          <div>
+            <label for="fAddress" class="block font-semibold text-slate-600 mb-1">Địa chỉ ngắn gọn</label>
+            <input id="fAddress" type="text" placeholder="VD: P. Mỹ Xuyên, gần cầu..." class="w-full rounded-xl border border-line px-3 py-2 outline-none focus:border-forest" />
+          </div>
+        </div>
+
+        <div>
+          <label for="fNote" class="block font-semibold text-slate-600 mb-1">Ghi chú an toàn &amp; chuẩn bị đồ nghề</label>
+          <textarea id="fNote" rows="2" placeholder="VD: Mang Đai FIR demo, khách có phim MRI cổ, có người nhà đỡ..." class="w-full rounded-xl border border-line px-3 py-2 outline-none focus:border-forest resize-none"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line/70">
+          <div class="flex items-center gap-2">
+            <button id="btnClearSlotCustomer" type="button" class="px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100 cursor-pointer">
+              Trả về Trống
+            </button>
+            <button id="btnDeleteCustomSlot" type="button" class="hidden px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 cursor-pointer">
+              Xóa ca này
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-close="slotModal" class="px-4 py-2 rounded-xl border border-line text-slate-600 font-semibold cursor-pointer">Hủy</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-forest text-ivory font-semibold hover:bg-forest-light cursor-pointer shadow-xs">Lưu thay đổi</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: THÊM CA LINH HOẠT (CHỈ DÀNH CHO T7 & CN)
+  ========================================================== -->
+  <div id="weekendSlotModal" class="hidden fixed inset-0 z-50 bg-forest-dark/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-line max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-line flex items-center justify-between bg-gold-tint/70">
+        <div>
+          <h3 class="font-serif font-bold text-lg text-forest">Thêm ca linh hoạt cuối tuần</h3>
+          <p id="wkModalDayLabel" class="text-xs text-gold-dark font-semibold"></p>
+        </div>
+        <button type="button" data-close="weekendSlotModal" class="w-8 h-8 rounded-lg hover:bg-white/70 text-slate-600 text-xl cursor-pointer">&times;</button>
+      </div>
+      <form id="weekendSlotForm" class="p-5 space-y-3.5 text-xs sm:text-sm">
+        <input id="wkDateIso" type="hidden" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="wkSession" class="block font-semibold text-slate-600 mb-1">Buổi</label>
+            <select id="wkSession" class="w-full rounded-xl border border-line px-3 py-2 bg-white outline-none focus:border-forest">
+              <option value="Sáng">Sáng (Cuối tuần)</option>
+              <option value="Chiều">Chiều</option>
+              <option value="Tối">Tối</option>
+              <option value="Linh hoạt">Linh hoạt</option>
+            </select>
+          </div>
+          <div>
+            <label for="wkTimeRange" class="block font-semibold text-slate-600 mb-1">Khung giờ *</label>
+            <input id="wkTimeRange" required type="text" placeholder="VD: 09:30 – 10:45" class="w-full rounded-xl border border-line px-3 py-2 font-mono outline-none focus:border-forest" />
+          </div>
+        </div>
+        <div>
+          <label for="wkZoneHint" class="block font-semibold text-slate-600 mb-1">Phân vùng gợi ý</label>
+          <input id="wkZoneHint" type="text" value="Linh hoạt LX / Thốt Nốt" class="w-full rounded-xl border border-line px-3 py-2 outline-none focus:border-forest" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close="weekendSlotModal" class="px-4 py-2 rounded-xl border border-line text-slate-600 font-semibold cursor-pointer">Hủy</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-forest text-ivory font-semibold hover:bg-forest-light cursor-pointer">Thêm ca vào lịch</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: THÊM NGÀY LẺ MỚI
+  ========================================================== -->
+  <div id="addDateModal" class="hidden fixed inset-0 z-50 bg-forest-dark/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-line max-w-sm w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-line flex items-center justify-between bg-[#FCFBFA]">
+        <h3 class="font-serif font-bold text-base text-forest">Thêm ngày mới vào lịch</h3>
+        <button type="button" data-close="addDateModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 text-xl cursor-pointer">&times;</button>
+      </div>
+      <form id="addDateForm" class="p-5 space-y-3.5 text-xs sm:text-sm">
+        <div>
+          <label for="newDateInput" class="block font-semibold text-slate-600 mb-1">Chọn ngày muốn mở lịch *</label>
+          <input id="newDateInput" required type="date" class="w-full rounded-xl border border-line px-3 py-2 bg-white outline-none focus:border-forest" />
+          <p class="text-[11px] text-slate-500 mt-1.5">Tự động tạo đúng khung chuẩn: T2–T6 (2 ca chiều + 2 ca tối), T7–CN (kèm ca sáng &amp; chế độ linh hoạt).</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" data-close="addDateModal" class="px-4 py-2 rounded-xl border border-line text-slate-600 font-semibold cursor-pointer">Hủy</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-forest text-ivory font-semibold hover:bg-forest-light cursor-pointer">Tạo ngày này</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 4: SAO LƯU & ĐỒNG BỘ GOOGLE SHEET (TÙY CHỌN)
+  ========================================================== -->
+  <div id="dataModal" class="hidden fixed inset-0 z-50 bg-forest-dark/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-line max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="px-5 py-4 border-b border-line flex items-center justify-between bg-[#FCFBFA] sticky top-0 z-10">
+        <div>
+          <h3 class="font-serif font-bold text-lg text-forest">Sao lưu dữ liệu &amp; Nhập từ Sheet</h3>
+          <p class="text-xs text-slate-500">Mọi chỉnh sửa trên web tự lưu ngay vào thiết bị này.</p>
+        </div>
+        <button type="button" data-close="dataModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 text-xl cursor-pointer">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs sm:text-sm">
+        <!-- Quick Backup / Export -->
+        <div class="rounded-xl border border-line p-4 space-y-3 bg-ivory/50">
+          <div class="font-bold text-forest">1. Xuất / Khôi phục tệp sao lưu nhanh</div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnExportCsv" type="button" class="px-3.5 py-2 rounded-xl bg-forest text-ivory text-xs font-semibold hover:bg-forest-light cursor-pointer">Xuất CSV (mở bằng Excel/Sheet)</button>
+            <button id="btnExportJson" type="button" class="px-3.5 py-2 rounded-xl bg-gold-tint border border-gold/60 text-gold-dark text-xs font-semibold hover:bg-gold-light/40 cursor-pointer">Tải sao lưu JSON</button>
+            <label class="px-3.5 py-2 rounded-xl border border-line bg-white hover:bg-ivory text-xs font-semibold text-slate-700 cursor-pointer">
+              Nhập lại file JSON/CSV
+              <input id="fileImportInput" type="file" accept=".json,.csv,.tsv" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Optional 1-way pull from Google Sheet -->
+        <div class="rounded-xl border border-line p-4 space-y-2.5">
+          <div class="font-bold text-forest">2. Đọc lịch 1 chiều từ Google Sheet (tùy chọn)</div>
+          <p class="text-xs text-slate-500">Kéo dữ liệu từ tab <code>Lich_Khung_Gio_Chieu_Toi</code> (cần bật quyền Xem bất kỳ ai có đường dẫn).</p>
+          <input id="sheetUrlInput" type="text" value="https://docs.google.com/spreadsheets/d/1lB_MO8qcUvp_-cHCX9VXs2mP7o6LdGjTn9brOLfteQ8/edit" class="w-full rounded-lg border border-line px-3 py-2 text-xs bg-white outline-none focus:border-forest" />
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="sheetTabInput" type="text" value="Lich_Khung_Gio_Chieu_Toi" class="flex-1 min-w-[160px] rounded-lg border border-line px-3 py-2 text-xs font-mono bg-white outline-none focus:border-forest" />
+            <button id="btnPullSheet" type="button" class="px-4 py-2 rounded-xl bg-forest text-ivory text-xs font-semibold hover:bg-forest-light cursor-pointer">
+              Tải về từ Sheet
+            </button>
+          </div>
+          <div id="sheetPullStatus" class="hidden text-xs rounded-lg p-2.5"></div>
+        </div>
+
+        <!-- Reset -->
+        <div class="rounded-xl border border-rose-200 bg-rose-50/60 p-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-rose-800">Đặt lại lịch trống mặc định 14 ngày (18/12 – 31/12/2026).</div>
+          <button id="btnRequestReset" type="button" class="px-3.5 py-2 rounded-xl border border-rose-300 bg-white text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer">
+            Đặt lại mặc định
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 5: XÁC NHẬN HÀNH ĐỘNG (Thay thế confirm())
+  ========================================================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-forest-dark/65 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-line max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="font-serif font-bold text-base text-forest">Xác nhận thao tác</h3>
+      <p id="confirmMessage" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl border border-line text-slate-600 text-xs font-semibold cursor-pointer">Hủy</button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl bg-rose-700 text-white text-xs font-semibold hover:bg-rose-800 cursor-pointer">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[100] bg-forest text-ivory px-4 py-2.5 rounded-xl shadow-lg border border-gold/40 text-xs sm:text-sm font-medium flex items-center gap-2 toast-anim">
+    <svg class="w-4 h-4 text-gold shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+    <span id="toastText">Đã lưu!</span>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. CONSTANTS & SCHEDULE RULES
+          - Weekdays (T2–T6): Max 2 Afternoon slots (C1, C2) + 2 Evening slots (T1, T2)
+          - Weekends (T7, CN): Flexible! Includes optional Morning slot + user can add/remove custom slots freely
+    ===================================================================== */
+    const STORAGE_KEY = "dyph_schedule_standalone_v1";
+    const SHEET_CFG_KEY = "dyph_schedule_sheet_cfg_v1";
+    const SERVICE_DEFAULT_PRICES = {
+      "Đánh giá đầu vào (60p)": 300000,
+      "Gói CXK 5 buổi": 1850000,
+      "Gói CXK 10 buổi": 3800000,
+      "Gói Đột quỵ 12 buổi": 5000000,
+      "Gói Đột quỵ 20 buổi": 7500000,
+      "Tư vấn online / Đai FIR": 450000
+    };
+
+    const STATUS_STYLES = {
+      "Trống":         { badge: "bg-emerald-50 text-emerald-800 border-emerald-200", dot: "bg-emerald-500", border: "border-emerald-200/90 bg-white" },
+      "Chờ xác nhận":  { badge: "bg-amber-50 text-amber-800 border-amber-300",       dot: "bg-amber-500",   border: "border-amber-300 bg-amber-50/30" },
+      "Đã chốt lịch":  { badge: "bg-forest text-ivory border-forest",                dot: "bg-forest",      border: "border-forest/50 bg-forest-tint/60" },
+      "Đã hoàn thành": { badge: "bg-sky-50 text-sky-800 border-sky-200",             dot: "bg-sky-600",     border: "border-sky-200 bg-sky-50/30" },
+      "Khóa/Nghỉ":     { badge: "bg-slate-100 text-slate-600 border-slate-200",      dot: "bg-slate-400",   border: "border-slate-200 bg-slate-50/80 opacity-80" },
+      "Đã hủy":        { badge: "bg-rose-50 text-rose-700 border-rose-200",          dot: "bg-rose-500",    border: "border-rose-200 bg-rose-50/30 opacity-80" }
+    };
+
+    const DAY_NAMES = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+
+    // App reactive state
+    const state = {
+      slots: [],
+      view: "cards",
+      pickedIds: [], // Up to 2 open slot IDs for Zalo quick copy
+      confirmCallback: null
+    };
+
+    /* =====================================================================
+       2. DATE & SLOT GENERATION HELPERS
+    ===================================================================== */
+    function toIsoDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseIsoDate(iso) {
+      const [y, m, d] = String(iso).split("-").map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+
+    function formatDisplayDate(iso) {
+      const [y, m, d] = String(iso).split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function ddmmyyyyToIso(str) {
+      const s = String(str ?? "").trim();
+      if (!s) return null;
+
+      // 1) Định dạng Date(YYYY,M,D...) gốc của Google Visualization (tháng đánh số từ 0)
+      const gvizMatch = s.match(/^Date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})/i);
+      if (gvizMatch) {
+        const y = gvizMatch[1];
+        const mo = String(Number(gvizMatch[2]) + 1).padStart(2, "0");
+        const d = String(Number(gvizMatch[3])).padStart(2, "0");
+        return `${y}-${mo}-${d}`;
+      }
+
+      // 2) Định dạng ISO YYYY-MM-DD (có thể kèm giờ phía sau)
+      const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
+      }
+
+      // 3) Định dạng phổ biến DD/MM/YYYY, DD-MM-YYYY hoặc DD.MM.YYYY (có thể kèm giờ phía sau)
+      const dmyMatch = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
+      if (dmyMatch) {
+        let p1 = Number(dmyMatch[1]);
+        let p2 = Number(dmyMatch[2]);
+        const y = dmyMatch[3];
+        // Dự phòng trường hợp Sheet để locale Mỹ (MM/DD/YYYY) khiến p2 > 12
+        if (p2 > 12 && p1 <= 12) {
+          const tmp = p1; p1 = p2; p2 = tmp;
+        }
+        if (p2 >= 1 && p2 <= 12 && p1 >= 1 && p1 <= 31) {
+          return `${y}-${String(p2).padStart(2, "0")}-${String(p1).padStart(2, "0")}`;
+        }
+      }
+
+      // 4) Số serial ngày của Excel / Google Sheets (VD: 46374)
+      if (/^\d{5}(\.\d+)?$/.test(s)) {
+        const serial = Math.floor(Number(s));
+        if (serial >= 35000 && serial <= 70000) {
+          const dt = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
+          const y = dt.getUTCFullYear();
+          const mo = String(dt.getUTCMonth() + 1).padStart(2, "0");
+          const d = String(dt.getUTCDate()).padStart(2, "0");
+          return `${y}-${mo}-${d}`;
+        }
+      }
+
+      return null;
+    }
+
+    function isWeekendIso(iso) {
+      const dow = parseIsoDate(iso).getDay();
+      return dow === 0 || dow === 6; // Sunday (0) or Saturday (6)
+    }
+
+    function getDefaultZoneHint(dow, code) {
+      if (dow === 1 || dow === 3 || dow === 5) return "Ưu tiên Long Xuyên";
+      if (dow === 2 || dow === 4) return "Ưu tiên Thốt Nốt";
+      if (dow === 6) return "Linh hoạt LX / Thốt Nốt";
+      // Sunday
+      return (code === "T1" || code === "T2") ? "Nghỉ / Linh hoạt khi cần" : "Linh hoạt / Online Zalo";
+    }
+
+    // Generate standard slots for a single date (respects weekday max-2-afternoon rule & weekend flexibility)
+    function createSlotsForDate(isoDate) {
+      const dt = parseIsoDate(isoDate);
+      const dow = dt.getDay();
+      const thu = DAY_NAMES[dow];
+      const ddmm = String(dt.getDate()).padStart(2, "0") + String(dt.getMonth() + 1).padStart(2, "0");
+      const templates = [];
+
+      // Weekends get a flexible Morning slot by default too
+      if (dow === 6 || dow === 0) {
+        templates.push({ code: "S1", buoi: "Sáng", khungGio: "08:30 – 09:45", custom: true });
+      }
+      // Afternoon: STRICTLY 2 slots on weekdays (C1, C2)
+      templates.push(
+        { code: "C1", buoi: "Chiều", khungGio: "13:30 – 14:45", custom: false },
+        { code: "C2", buoi: "Chiều", khungGio: "15:15 – 16:30", custom: false },
+        { code: "T1", buoi: "Tối",   khungGio: "17:30 – 18:45", custom: false },
+        { code: "T2", buoi: "Tối",   khungGio: "19:15 – 20:30", custom: false }
+      );
+
+      return templates.map(t => {
+        const isSunEvening = dow === 0 && (t.code === "T1" || t.code === "T2");
+        return {
+          id: `${ddmm}-${t.code}`,
+          dateIso: isoDate,
+          thu,
+          buoi: t.buoi,
+          khungGio: t.khungGio,
+          phanVung: getDefaultZoneHint(dow, t.code),
+          trangThai: isSunEvening ? "Khóa/Nghỉ" : "Trống",
+          loaiDichVu: "",
+          tenKhach: "",
+          sdtZalo: "",
+          khuVuc: "",
+          diaChi: "",
+          ghiChu: "",
+          doanhThu: 0,
+          isCustom: t.custom
+        };
+      });
+    }
+
+    // Default 14-day schedule starting Friday 18/12/2026
+    function generateDefaultSchedule(startIso = "2026-12-18", daysCount = 14) {
+      const start = parseIsoDate(startIso);
+      const all = [];
+      for (let i = 0; i < daysCount; i++) {
+        const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        all.push(...createSlotsForDate(toIsoDate(d)));
+      }
+      return all;
+    }
+
+    function normalizeStatus(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "Trống";
+      const low = s.toLowerCase();
+      if (low.includes("chốt")) return "Đã chốt lịch";
+      if (low.includes("chờ")) return "Chờ xác nhận";
+      if (low.includes("hoàn thành") || low === "xong") return "Đã hoàn thành";
+      if (low.includes("hủy")) return "Đã hủy";
+      if (low.includes("khóa") || low.includes("nghỉ")) return "Khóa/Nghỉ";
+      if (low.includes("trống")) return "Trống";
+      return STATUS_STYLES[s] ? s : "Trống";
+    }
+
+    function parseVndNumber(val) {
+      const cleaned = String(val ?? "").replace(/[^\d]/g, "");
+      return cleaned ? Number(cleaned) : 0;
+    }
+
+    function formatVnd(n) {
+      const num = Number(n) || 0;
+      return num.toLocaleString("vi-VN") + "đ";
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /* =====================================================================
+       3. STORAGE & CLIPBOARD / TOAST UTILITIES
+    ===================================================================== */
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (Array.isArray(saved) && saved.length > 0) {
+          state.slots = saved;
+          return;
+        }
+      } catch (e) {}
+      state.slots = generateDefaultSchedule("2026-12-18", 14);
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.slots));
+      } catch (e) {
+        showToast("Không thể lưu vào trình duyệt (hết dung lượng bộ nhớ).");
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      document.getElementById("toastText").textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    // Use document.execCommand('copy') for reliable clipboard support inside iframes
+    function copyText(text, successMsg = "Đã sao chép vào bộ nhớ tạm!") {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      ta.style.top = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (e) {
+        copied = false;
+      }
+      document.body.removeChild(ta);
+      if (copied) {
+        showToast(successMsg);
+      } else {
+        showToast("Không thể tự động sao chép, vui lòng copy thủ công.");
+      }
+    }
+
+    function askConfirm(title, message, onConfirm) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = message;
+      state.confirmCallback = onConfirm;
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    /* =====================================================================
+       4. WEEKDAY AFTERNOON CAP LOGIC (T2–T6: MAX 2 AFTERNOON SLOTS)
+    ===================================================================== */
+    function isActiveBooking(status) {
+      return status === "Chờ xác nhận" || status === "Đã chốt lịch" || status === "Đã hoàn thành";
+    }
+
+    function getAfternoonActiveCount(dateIso, excludeSlotId = null) {
+      return state.slots.filter(s =>
+        s.dateIso === dateIso &&
+        s.buoi === "Chiều" &&
+        s.id !== excludeSlotId &&
+        isActiveBooking(s.trangThai)
+      ).length;
+    }
+
+    function sortSlots(slots) {
+      const sessionOrder = { "Sáng": 1, "Chiều": 2, "Tối": 3, "Linh hoạt": 4 };
+      return [...slots].sort((a, b) => {
+        if (a.dateIso !== b.dateIso) return a.dateIso.localeCompare(b.dateIso);
+        const oa = sessionOrder[a.buoi] || 5;
+        const ob = sessionOrder[b.buoi] || 5;
+        if (oa !== ob) return oa - ob;
+        return String(a.khungGio).localeCompare(String(b.khungGio));
+      });
+    }
+
+    /* =====================================================================
+       5. FILTERING & KPI COMPUTATION
+    ===================================================================== */
+    function getFilteredSlots() {
+      const q = document.getElementById("filterSearch").value.trim().toLowerCase();
+      const status = document.getElementById("filterStatus").value;
+      const session = document.getElementById("filterSession").value;
+      const zone = document.getElementById("filterZone").value;
+
+      return sortSlots(state.slots).filter(s => {
+        if (status === "ACTIVE") {
+          if (s.trangThai !== "Chờ xác nhận" && s.trangThai !== "Đã chốt lịch") return false;
+        } else if (status !== "ALL" && s.trangThai !== status) {
+          return false;
+        }
+
+        if (session === "WEEKEND") {
+          if (!isWeekendIso(s.dateIso)) return false;
+        } else if (session !== "ALL" && s.buoi !== session) {
+          return false;
+        }
+
+        if (zone !== "ALL") {
+          const hay = `${s.phanVung} ${s.khuVuc}`.toLowerCase();
+          if (!hay.includes(zone.toLowerCase())) return false;
+        }
+
+        if (q) {
+          const text = `${s.id} ${formatDisplayDate(s.dateIso)} ${s.thu} ${s.buoi} ${s.khungGio} ${s.tenKhach} ${s.sdtZalo} ${s.khuVuc} ${s.phanVung} ${s.loaiDichVu} ${s.ghiChu}`.toLowerCase();
+          if (!text.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderKpis() {
+      const all = state.slots;
+      const openSlots = all.filter(s => s.trangThai === "Trống");
+      const openChieu = openSlots.filter(s => s.buoi === "Chiều").length;
+      const openToi = openSlots.filter(s => s.buoi === "Tối").length;
+      const pending = all.filter(s => s.trangThai === "Chờ xác nhận").length;
+      const booked = all.filter(s => s.trangThai === "Đã chốt lịch").length;
+      const done = all.filter(s => s.trangThai === "Đã hoàn thành").length;
+      const locked = all.filter(s => s.trangThai === "Khóa/Nghỉ").length;
+
+      const availableCap = Math.max(all.length - locked, 0);
+      const occupied = pending + booked + done;
+      const fillRate = availableCap > 0 ? ((occupied / availableCap) * 100).toFixed(1) : "0.0";
+      const totalRev = all
+        .filter(s => isActiveBooking(s.trangThai))
+        .reduce((sum, s) => sum + (Number(s.doanhThu) || 0), 0);
+
+      document.getElementById("kpiOpen").textContent = openSlots.length;
+      document.getElementById("kpiOpenSub").textContent = `Chiều: ${openChieu} · Tối: ${openToi}`;
+      document.getElementById("openCountBadge").textContent = openSlots.length;
+      document.getElementById("kpiPending").textContent = pending;
+      document.getElementById("kpiBooked").textContent = booked;
+      document.getElementById("kpiDone").textContent = done;
+      document.getElementById("kpiFillRate").textContent = `${fillRate}%`;
+      document.getElementById("kpiLockedSub").textContent = `Khóa/Nghỉ: ${locked} ca`;
+      document.getElementById("kpiRevenue").textContent = formatVnd(totalRev);
+    }
+
+    /* =====================================================================
+       6. RENDERING: VIEW 1 (DAY CARDS) & VIEW 2 (TABLE)
+    ===================================================================== */
+    function renderSlotRowCard(s) {
+      const st = STATUS_STYLES[s.trangThai] || STATUS_STYLES["Trống"];
+      const isOpen = s.trangThai === "Trống";
+      const pickIdx = state.pickedIds.indexOf(s.id);
+      const isPicked = pickIdx >= 0;
+
+      const customerLine = s.tenKhach
+        ? `<div class="mt-1.5 text-xs text-slate-800 font-semibold flex flex-wrap items-center gap-1.5">
+             <span>${escapeHtml(s.tenKhach)}</span>
+             ${s.sdtZalo ? `<span class="font-mono text-[11px] font-normal text-slate-500">· ${escapeHtml(s.sdtZalo)}</span>` : ""}
+             ${s.khuVuc ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-ivory border border-line text-slate-600">${escapeHtml(s.khuVuc)}</span>` : ""}
+           </div>`
+        : "";
+
+      const serviceLine = (s.loaiDichVu || s.doanhThu > 0 || s.ghiChu)
+        ? `<div class="mt-1 text-[11px] text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+             ${s.loaiDichVu ? `<span class="font-medium text-forest">${escapeHtml(s.loaiDichVu)}</span>` : ""}
+             ${s.doanhThu > 0 ? `<span class="font-bold text-gold-dark">${formatVnd(s.doanhThu)}</span>` : ""}
+             ${s.ghiChu ? `<span class="text-slate-500 italic truncate max-w-full">— ${escapeHtml(s.ghiChu)}</span>` : ""}
+           </div>`
+        : "";
+
+      return `
+        <div class="rounded-xl border p-3 transition ${st.border} ${isPicked ? "ring-2 ring-gold" : ""}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${st.dot}"></span>
+              <span class="font-mono text-xs sm:text-sm font-bold text-slate-800">${escapeHtml(s.khungGio)}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${st.badge}">${escapeHtml(s.trangThai)}</span>
+              ${s.buoi === "Sáng" || s.buoi === "Linh hoạt" ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gold-tint text-gold-dark border border-gold/40">${escapeHtml(s.buoi)}</span>` : ""}
+            </div>
+
+            <div class="flex items-center gap-1.5 no-print">
+              ${isOpen ? `
+                <button type="button" data-pick="${escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                  isPicked ? "bg-gold text-forest-dark border-gold" : "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+                }">
+                  ${isPicked ? `✓ Chọn #${pickIdx + 1}` : "+ Chọn báo giờ"}
+                </button>` : ""}
+              ${(s.trangThai === "Trống" || s.trangThai === "Khóa/Nghỉ") ? `
+                <button type="button" data-toggle-lock="${escapeHtml(s.id)}" class="px-2 py-1.5 rounded-lg text-[11px] font-medium border border-line bg-white hover:bg-ivory text-slate-600 cursor-pointer" title="${s.trangThai === "Khóa/Nghỉ" ? "Mở lại ca trống" : "Khóa nghỉ nhanh"}">
+                  ${s.trangThai === "Khóa/Nghỉ" ? "Mở" : "Khóa"}
+                </button>` : ""}
+              <button type="button" data-edit="${escapeHtml(s.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-forest/25 bg-white hover:bg-forest hover:text-ivory text-forest transition cursor-pointer">
+                ${isOpen ? "Đặt lịch" : "Chi tiết"}
+              </button>
+            </div>
+          </div>
+          ${customerLine}
+          ${serviceLine}
+        </div>`;
+    }
+
+    function renderDayCards(slots) {
+      const container = document.getElementById("dayCardsContainer");
+      if (!slots.length) {
+        container.innerHTML = `
+          <div class="lg:col-span-2 bg-white border border-line rounded-2xl p-10 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-600">Không có khung giờ nào khớp bộ lọc hiện tại.</p>
+            <p class="text-xs text-slate-400">Thử bấm "Xóa lọc" hoặc "+ Thêm 7 ngày tiếp" ở thanh trên cùng.</p>
+          </div>`;
+        return;
+      }
+
+      // Group filtered slots by ISO date
+      const grouped = new Map();
+      slots.forEach(s => {
+        if (!grouped.has(s.dateIso)) grouped.set(s.dateIso, []);
+        grouped.get(s.dateIso).push(s);
+      });
+
+      const cardsHtml = [];
+      grouped.forEach((daySlots, dateIso) => {
+        const dt = parseIsoDate(dateIso);
+        const dow = dt.getDay();
+        const isWk = dow === 0 || dow === 6;
+        const thu = DAY_NAMES[dow];
+        const displayDate = formatDisplayDate(dateIso);
+
+        // Count afternoon bookings on ALL slots of this date (not just filtered)
+        const afternoonBooked = getAfternoonActiveCount(dateIso);
+        const isAfternoonFull = !isWk && afternoonBooked >= 2;
+        const zoneHint = daySlots[0]?.phanVung || getDefaultZoneHint(dow, "C1");
+
+        // Split sections nicely
+        const morningFlex = daySlots.filter(s => s.buoi === "Sáng" || s.buoi === "Linh hoạt");
+        const afternoonSlots = daySlots.filter(s => s.buoi === "Chiều");
+        const eveningSlots = daySlots.filter(s => s.buoi === "Tối");
+
+        cardsHtml.push(`
+          <article class="day-card bg-white border ${isWk ? "border-gold/70" : "border-line"} rounded-2xl shadow-xs overflow-hidden flex flex-col">
+            <!-- Day Header -->
+            <div class="px-4 py-3 border-b ${isWk ? "bg-gold-tint/70 border-gold/40" : "bg-[#FCFBFA] border-line"} flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="font-serif font-bold text-base text-forest">${escapeHtml(thu)}, ${escapeHtml(displayDate)}</span>
+                ${isWk
+                  ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gold text-forest-dark">Cuối tuần · Linh hoạt</span>`
+                  : `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                      isAfternoonFull ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-forest-tint text-forest border-forest/20"
+                    }">Chiều: ${afternoonBooked}/2 ca${isAfternoonFull ? " (Đầy)" : ""}</span>`
+                }
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] text-slate-500 font-medium">${escapeHtml(zoneHint)}</span>
+                ${isWk ? `
+                  <button type="button" data-add-wk="${escapeHtml(dateIso)}" class="no-print px-2.5 py-1 rounded-lg bg-forest text-ivory text-[11px] font-semibold hover:bg-forest-light transition cursor-pointer">
+                    + Thêm ca
+                  </button>` : ""}
+              </div>
+            </div>
+
+            <!-- Slots Body -->
+            <div class="p-3.5 space-y-3 flex-1">
+              ${morningFlex.length ? `
+                <div class="space-y-1.5">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-gold-dark px-1">Sáng / Khung linh hoạt cuối tuần</div>
+                  <div class="space-y-2">${morningFlex.map(renderSlotRowCard).join("")}</div>
+                </div>` : ""}
+
+              ${afternoonSlots.length ? `
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between px-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-forest">Buổi Chiều ${isWk ? "(Linh hoạt)" : "(Tối đa 2 ca)"}</span>
+                    ${isAfternoonFull ? `<span class="text-[10px] font-semibold text-rose-700">Đã đủ giới hạn buổi chiều</span>` : ""}
+                  </div>
+                  <div class="space-y-2">${afternoonSlots.map(renderSlotRowCard).join("")}</div>
+                </div>` : ""}
+
+              ${eveningSlots.length ? `
+                <div class="space-y-1.5">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-1">Buổi Tối</div>
+                  <div class="space-y-2">${eveningSlots.map(renderSlotRowCard).join("")}</div>
+                </div>` : ""}
+            </div>
+          </article>`);
+      });
+
+      container.innerHTML = cardsHtml.join("");
+      bindSlotCardActions(container);
+    }
+
+    function renderTable(slots) {
+      const tbody = document.getElementById("slotsTableBody");
+      if (!slots.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Không có ca nào phù hợp bộ lọc.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = slots.map(s => {
+        const st = STATUS_STYLES[s.trangThai] || STATUS_STYLES["Trống"];
+        const isOpen = s.trangThai === "Trống";
+        const pickIdx = state.pickedIds.indexOf(s.id);
+        return `
+          <tr class="hover:bg-ivory/60 transition">
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <div class="font-mono text-xs font-bold text-forest">${escapeHtml(s.id)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(s.thu)}, ${formatDisplayDate(s.dateIso)}</div>
+            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <div class="font-semibold text-slate-800">${escapeHtml(s.buoi)}</div>
+              <div class="font-mono text-xs text-slate-600">${escapeHtml(s.khungGio)}</div>
+            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${st.badge}">${escapeHtml(s.trangThai)}</span>
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="font-semibold text-slate-800">${escapeHtml(s.tenKhach || "—")}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(s.loaiDichVu || s.sdtZalo || "")}</div>
+            </td>
+            <td class="py-2.5 px-3 hidden md:table-cell text-xs text-slate-600">
+              <div>${escapeHtml(s.khuVuc || s.phanVung)}</div>
+              ${s.ghiChu ? `<div class="text-[11px] text-slate-400 truncate max-w-[220px]">${escapeHtml(s.ghiChu)}</div>` : ""}
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold text-forest whitespace-nowrap">
+              ${s.doanhThu > 0 ? formatVnd(s.doanhThu) : "—"}
+            </td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1 no-print">
+              ${isOpen ? `<button type="button" data-pick="${escapeHtml(s.id)}" class="px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                pickIdx >= 0 ? "bg-gold text-forest-dark border-gold" : "bg-emerald-50 text-emerald-800 border-emerald-200"
+              }">${pickIdx >= 0 ? `#${pickIdx + 1}` : "+ Chọn"}</button>` : ""}
+              <button type="button" data-edit="${escapeHtml(s.id)}" class="px-2.5 py-1 rounded-lg border border-forest/25 text-forest hover:bg-forest hover:text-ivory text-[11px] font-semibold cursor-pointer">Sửa</button>
+            </td>
+          </tr>`;
+      }).join("");
+
+      bindSlotCardActions(tbody);
+    }
+
+    function bindSlotCardActions(root) {
+      root.querySelectorAll("[data-edit]").forEach(btn => {
+        btn.addEventListener("click", () => openSlotModal(btn.dataset.edit));
+      });
+      root.querySelectorAll("[data-pick]").forEach(btn => {
+        btn.addEventListener("click", () => togglePickSlot(btn.dataset.pick));
+      });
+      root.querySelectorAll("[data-toggle-lock]").forEach(btn => {
+        btn.addEventListener("click", () => toggleLockSlot(btn.dataset.toggleLock));
+      });
+      root.querySelectorAll("[data-add-wk]").forEach(btn => {
+        btn.addEventListener("click", () => openWeekendSlotModal(btn.dataset.addWk));
+      });
+    }
+
+    function renderAll() {
+      // Remove any picked slots that are no longer open
+      state.pickedIds = state.pickedIds.filter(id => {
+        const s = state.slots.find(x => x.id === id);
+        return s && s.trangThai === "Trống";
+      });
+
+      renderKpis();
+      const filtered = getFilteredSlots();
+      if (state.view === "cards") renderDayCards(filtered);
+      else if (state.view === "table") renderTable(filtered);
+      renderQuickPickBar();
+    }
+
+    /* =====================================================================
+       7. QUICK-PICK 2 SLOTS & ZALO MESSAGE GENERATOR
+    ===================================================================== */
+    function togglePickSlot(slotId) {
+      const idx = state.pickedIds.indexOf(slotId);
+      if (idx >= 0) {
+        state.pickedIds.splice(idx, 1);
+      } else {
+        if (state.pickedIds.length >= 2) {
+          state.pickedIds.shift(); // Keep latest 2 selections
+        }
+        state.pickedIds.push(slotId);
+      }
+      renderAll();
+    }
+
+    function formatSlotHuman(s) {
+      const ddmm = formatDisplayDate(s.dateIso).slice(0, 5);
+      return `${s.buoi} ${s.thu} (${ddmm}) lúc ${s.khungGio}`;
+    }
+
+    function renderQuickPickBar() {
+      const bar = document.getElementById("quickPickBar");
+      if (!state.pickedIds.length) {
+        bar.classList.add("hidden");
+        return;
+      }
+      bar.classList.remove("hidden");
+      const s1 = state.slots.find(x => x.id === state.pickedIds[0]);
+      const s2 = state.slots.find(x => x.id === state.pickedIds[1]);
+
+      const b1 = document.getElementById("pickBadge1");
+      const b2 = document.getElementById("pickBadge2");
+      b1.textContent = s1 ? `#1: ${formatSlotHuman(s1)}` : "";
+      if (s2) {
+        b2.textContent = `#2: ${formatSlotHuman(s2)}`;
+        b2.classList.remove("hidden");
+      } else {
+        b2.classList.add("hidden");
+      }
+    }
+
+    function buildZaloInviteMessage() {
+      const picked = state.pickedIds
+        .map(id => state.slots.find(s => s.id === id))
+        .filter(Boolean);
+      if (!picked.length) return "";
+
+      const slotText = picked.length === 1
+        ? formatSlotHuman(picked[0])
+        : `${formatSlotHuman(picked[0])} hoặc ${formatSlotHuman(picked[1])}`;
+      const type = document.getElementById("pickTemplateType").value;
+
+      if (type === "CXK") {
+        return `Dạ tuần này em đang trống khung ${slotText}. Anh/chị tiện khung nào để em xếp lịch buổi Đánh giá đầu vào (60 phút) tại nhà mình ạ?\nMình gửi giúp em địa chỉ cụ thể + SĐT liên hệ nhé. Nếu có phim chụp X-quang/MRI cũ mình để sẵn bàn giúp em xem cùng buổi đầu ạ.`;
+      }
+      if (type === "STROKE") {
+        return `Dạ tuần này em đang trống khung ${slotText}. Gia đình xem giờ nào cô/chú tỉnh táo nhất và có người chăm sóc chính ở nhà cùng nghe hướng dẫn tư thế thì nhắn em sắp xếp buổi đầu nhé.\nGia đình chuẩn bị sẵn giấy ra viện/toa thuốc hiện tại và phim CT/MRI (nếu có) giúp em ạ.`;
+      }
+      return picked.length === 1
+        ? `Khung giờ còn trống: ${formatSlotHuman(picked[0])}`
+        : `2 khung giờ còn trống:\n1. ${formatSlotHuman(picked[0])}\n2. ${formatSlotHuman(picked[1])}`;
+    }
+
+    /* =====================================================================
+       8. SLOT EDITING, QUICK LOCK & WEEKEND FLEXIBLE SLOTS
+    ===================================================================== */
+    function toggleLockSlot(slotId) {
+      const s = state.slots.find(x => x.id === slotId);
+      if (!s) return;
+      s.trangThai = s.trangThai === "Khóa/Nghỉ" ? "Trống" : "Khóa/Nghỉ";
+      saveState();
+      renderAll();
+      showToast(s.trangThai === "Khóa/Nghỉ" ? `Đã khóa ca ${s.id}.` : `Đã mở trống ca ${s.id}.`);
+    }
+
+    function openSlotModal(slotId) {
+      const s = state.slots.find(x => x.id === slotId);
+      if (!s) return;
+
+      document.getElementById("fSlotId").value = s.id;
+      document.getElementById("slotModalTitle").textContent = `${s.thu}, ${formatDisplayDate(s.dateIso)} — ${s.buoi}`;
+      document.getElementById("slotModalMeta").textContent = `Mã ca: ${s.id} · ${isWeekendIso(s.dateIso) ? "Cuối tuần (Linh hoạt)" : "Ngày thường (Chiều tối đa 2 ca)"}`;
+      document.getElementById("fStatus").value = s.trangThai;
+      document.getElementById("fTimeRange").value = s.khungGio;
+      document.getElementById("fService").value = s.loaiDichVu || "";
+      document.getElementById("fRevenue").value = s.doanhThu || "";
+      document.getElementById("fCustomer").value = s.tenKhach || "";
+      document.getElementById("fPhone").value = s.sdtZalo || "";
+      document.getElementById("fZone").value = s.khuVuc || "";
+      document.getElementById("fAddress").value = s.diaChi || "";
+      document.getElementById("fNote").value = s.ghiChu || "";
+
+      // Show Delete button only for weekend custom slots
+      const delBtn = document.getElementById("btnDeleteCustomSlot");
+      delBtn.classList.toggle("hidden", !(isWeekendIso(s.dateIso) && s.isCustom));
+
+      // Check weekday afternoon cap warning
+      updateAfternoonCapBanner(s);
+      document.getElementById("slotModal").classList.remove("hidden");
+    }
+
+    function updateAfternoonCapBanner(slot) {
+      const banner = document.getElementById("afternoonCapWarning");
+      const proposedStatus = document.getElementById("fStatus").value;
+      const isWeekdayAfternoon = !isWeekendIso(slot.dateIso) && slot.buoi === "Chiều";
+      const otherAfternoonActive = getAfternoonActiveCount(slot.dateIso, slot.id);
+      const violates = isWeekdayAfternoon && isActiveBooking(proposedStatus) && otherAfternoonActive >= 2;
+      banner.classList.toggle("hidden", !violates);
+    }
+
+    function openWeekendSlotModal(dateIso) {
+      if (!isWeekendIso(dateIso)) {
+        showToast("Chỉ Thứ 7 và Chủ nhật mới thêm ca linh hoạt.");
+        return;
+      }
+      const thu = DAY_NAMES[parseIsoDate(dateIso).getDay()];
+      document.getElementById("wkDateIso").value = dateIso;
+      document.getElementById("wkModalDayLabel").textContent = `${thu}, ${formatDisplayDate(dateIso)}`;
+      document.getElementById("wkSession").value = "Sáng";
+      document.getElementById("wkTimeRange").value = "10:15 – 11:30";
+      document.getElementById("wkZoneHint").value = "Linh hoạt LX / Thốt Nốt";
+      document.getElementById("weekendSlotModal").classList.remove("hidden");
+    }
+
+    /* =====================================================================
+       9. EXPORT / IMPORT / OPTIONAL 1-WAY GOOGLE SHEET PULL
+    ===================================================================== */
+    function csvCell(v) {
+      const s = String(v ?? "");
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+
+    function parseDelimited(text, delim = ",") {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      const src = String(text || "").replace(/^\uFEFF/, "");
+      for (let i = 0; i < src.length; i++) {
+        const ch = src[i], next = src[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cell += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cell += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === delim) { row.push(cell.trim()); cell = ""; }
+          else if (ch === "\r" && next === "\n") {
+            row.push(cell.trim());
+            if (row.some(c => c !== "")) rows.push(row);
+            row = []; cell = ""; i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(cell.trim());
+            if (row.some(c => c !== "")) rows.push(row);
+            row = []; cell = "";
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell.trim());
+        if (row.some(c => c !== "")) rows.push(row);
+      }
+      return rows;
+    }
+
+    function importRowsAsSlots(rows) {
+      if (!rows || rows.length < 2) throw new Error("Dữ liệu bảng quá ngắn.");
+      let hIdx = -1;
+      for (let i = 0; i < Math.min(rows.length, 30); i++) {
+        const norm = rows[i].map(c => String(c || "").replace(/^\uFEFF/, "").trim().toLowerCase());
+        if (norm.includes("ma_ca")) { hIdx = i; break; }
+      }
+      if (hIdx < 0) throw new Error("Không tìm thấy dòng tiêu đề chứa cột Ma_Ca.");
+
+      const headers = rows[hIdx].map(c => String(c || "").replace(/^\uFEFF/, "").trim());
+      const iId = headers.findIndex(h => h.toLowerCase() === "ma_ca");
+
+      // Tìm vị trí cột theo tên; nếu Google GViz ẩn chữ tiêu đề của cột Ngày/Số (thành ""), tự lùi về đúng vị trí chuẩn sau Ma_Ca
+      const idxOf = (names, fallbackOffset = null) => {
+        for (const n of names) {
+          const idx = headers.findIndex(h => h.toLowerCase() === n.toLowerCase());
+          if (idx >= 0) return idx;
+        }
+        for (const n of names) {
+          const idx = headers.findIndex(h => h.toLowerCase().includes(n.toLowerCase()));
+          if (idx >= 0) return idx;
+        }
+        if (fallbackOffset !== null && iId >= 0) {
+          const pos = iId + fallbackOffset;
+          if (pos < headers.length && headers[pos] === "") return pos;
+        }
+        return -1;
+      };
+
+      let iNgay = idxOf(["Ngay", "Ngày"], 1);
+      // Nếu vẫn chưa tìm thấy cột Ngay, tự quét 5 dòng dữ liệu đầu để nhận diện cột chứa giá trị ngày hợp lệ
+      if (iNgay < 0) {
+        const sampleRows = rows.slice(hIdx + 1, hIdx + 6);
+        for (let col = 0; col < headers.length; col++) {
+          if (col === iId) continue;
+          if (sampleRows.some(r => ddmmyyyyToIso(r[col]) !== null)) {
+            iNgay = col;
+            break;
+          }
+        }
+      }
+
+      const iThu = idxOf(["Thu", "Thứ"], 2);
+      const iBuoi = idxOf(["Buoi", "Buổi"], 3);
+      const iKhung = idxOf(["Khung_Gio", "Khung giờ"], 4);
+      const iVung = idxOf(["Phan_Vung_Goi_Y"], 5);
+      const iStatus = idxOf(["Trang_Thai_Ca", "Trang_Thai", "Trạng thái"], 6);
+      const iDv = idxOf(["Loai_Dich_Vu"], 7);
+      const iTen = idxOf(["Ten_Khach_Hang"], 8);
+      const iSdt = idxOf(["SDT_Zalo"], 9);
+      const iKv = idxOf(["Khu_Vuc"], 10);
+      const iNote = idxOf(["Ghi_Chu_An_Toan_Va_Chuan_Bi", "Ghi_Chu"], 11);
+      const iRev = idxOf(["Doanh_Thu_Du_Kien"], 12);
+      const iAddr = idxOf(["Dia_Chi"], 13);
+      const iKind = idxOf(["Loai_Khung"], 15);
+
+      const parsed = [];
+      for (let r = hIdx + 1; r < rows.length; r++) {
+        const row = rows[r];
+        const id = String(row[iId] || "").trim();
+        if (!id) continue;
+        const iso = iNgay >= 0 ? ddmmyyyyToIso(row[iNgay]) : null;
+        if (!iso) continue;
+        const dt = parseIsoDate(iso);
+        const kindVal = iKind >= 0 ? String(row[iKind] || "").trim().toLowerCase() : "";
+        parsed.push({
+          id,
+          dateIso: iso,
+          thu: (iThu >= 0 && row[iThu]) ? row[iThu] : DAY_NAMES[dt.getDay()],
+          buoi: (iBuoi >= 0 && row[iBuoi]) ? row[iBuoi] : "Chiều",
+          khungGio: (iKhung >= 0 && row[iKhung]) ? row[iKhung] : "",
+          phanVung: (iVung >= 0 && row[iVung]) ? row[iVung] : getDefaultZoneHint(dt.getDay(), "C1"),
+          trangThai: normalizeStatus(iStatus >= 0 ? row[iStatus] : "Trống"),
+          loaiDichVu: iDv >= 0 ? (row[iDv] || "") : "",
+          tenKhach: iTen >= 0 ? (row[iTen] || "") : "",
+          sdtZalo: iSdt >= 0 ? (row[iSdt] || "") : "",
+          khuVuc: iKv >= 0 ? (row[iKv] || "") : "",
+          diaChi: iAddr >= 0 ? (row[iAddr] || "") : "",
+          ghiChu: iNote >= 0 ? (row[iNote] || "") : "",
+          doanhThu: iRev >= 0 ? parseVndNumber(row[iRev]) : 0,
+          isCustom: kindVal
+            ? (kindVal.includes("linh") && isWeekendIso(iso) && !/-(C1|C2|T1|T2)$/i.test(id))
+            : (isWeekendIso(iso) && !/-(C1|C2|T1|T2)$/i.test(id))
+        });
+      }
+
+      if (!parsed.length) {
+        throw new Error(`Không đọc được dòng ca hợp lệ nào (tìm thấy Ma_Ca ở dòng ${hIdx + 1}, cột Ngay = ${iNgay + 1}).`);
+      }
+      state.slots = sortSlots(parsed);
+      saveState();
+      renderAll();
+      return parsed.length;
+    }
+
+    function pullSheetViaJsonp(rawUrl, tabName) {
+      return new Promise((resolve, reject) => {
+        const m = String(rawUrl || "").match(/\/d\/([a-zA-Z0-9-_]+)/);
+        if (!m) return reject(new Error("Đường dẫn Google Sheet không hợp lệ."));
+        const cbName = "__dyphCalCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const script = document.createElement("script");
+        let done = false;
+
+        const clean = () => {
+          clearTimeout(timer);
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        };
+
+        const timer = setTimeout(() => {
+          if (done) return;
+          done = true; clean();
+          reject(new Error("Quá thời gian kết nối (kiểm tra quyền xem và tên tab)."));
+        }, 10000);
+
+        window[cbName] = (resp) => {
+          if (done) return;
+          done = true; clean();
+          try {
+            if (!resp || resp.status === "error") {
+              return reject(new Error(resp?.errors?.[0]?.message || "Google Sheet trả về lỗi."));
+            }
+            const cols = resp.table?.cols || [];
+            const rawRows = resp.table?.rows || [];
+            const matrix = [];
+            const hasLabels = cols.some(c => c?.label && !/^[A-Z]{1,2}$/.test(c.label.trim()));
+            if (hasLabels) matrix.push(cols.map(c => (c?.label || "").trim()));
+            rawRows.forEach(r => {
+              const cells = r?.c || [];
+              const arr = cols.map((_, idx) => {
+                const c = cells[idx];
+                if (!c) return "";
+                // Ưu tiên giá trị ngày gốc Date(y,m,d) của GViz để không bị nhầm lẫn định dạng ngày Mỹ/Việt
+                if (typeof c.v === "string" && /^Date\(\d+,\d+,\d+/i.test(c.v)) {
+                  return ddmmyyyyToIso(c.v) || c.v;
+                }
+                if (c.f != null && String(c.f) !== "") return String(c.f).trim();
+                return c.v != null ? String(c.v).trim() : "";
+              });
+              if (arr.some(v => v !== "")) matrix.push(arr);
+            });
+            resolve(matrix);
+          } catch (err) {
+            reject(err);
+          }
+        };
+
+        script.onerror = () => {
+          if (done) return;
+          done = true; clean();
+          reject(new Error("Trình duyệt không thể tải script từ Google Sheets."));
+        };
+
+        script.src = `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:json;responseHandler:${cbName}&headers=0&sheet=${encodeURIComponent(tabName)}&_ts=${Date.now()}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportSlotsCsv() {
+      const headers = ["Ma_Ca","Ngay","Thu","Buoi","Khung_Gio","Phan_Vung_Goi_Y","Trang_Thai_Ca","Loai_Dich_Vu","Ten_Khach_Hang","SDT_Zalo","Khu_Vuc","Ghi_Chu_An_Toan_Va_Chuan_Bi","Doanh_Thu_Du_Kien"];
+      const lines = [headers.join(",")];
+      sortSlots(state.slots).forEach(s => {
+        const noteFull = [s.diaChi ? `ĐC: ${s.diaChi}` : "", s.ghiChu].filter(Boolean).join(" | ");
+        lines.push([
+          s.id, formatDisplayDate(s.dateIso), s.thu, s.buoi, s.khungGio, s.phanVung,
+          s.trangThai, s.loaiDichVu, s.tenKhach, s.sdtZalo, s.khuVuc, noteFull, s.doanhThu || ""
+        ].map(csvCell).join(","));
+      });
+      downloadFile("Lich_Hen_Chieu_Toi_DongYPhucHoi.csv", "\uFEFF" + lines.join("\n"), "text/csv;charset=utf-8;");
+      showToast("Đã xuất file CSV thành công!");
+    }
+
+    /* =====================================================================
+       10. NAVIGATION & EVENT BINDINGS
+    ===================================================================== */
+    function switchView(viewName) {
+      state.view = viewName;
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`view-${viewName}`).classList.remove("hidden");
+      document.getElementById("filterToolbar").classList.toggle("hidden", viewName === "rules");
+
+      document.querySelectorAll(".view-tab").forEach(btn => {
+        const active = btn.dataset.view === viewName;
+        btn.classList.toggle("border-forest", active);
+        btn.classList.toggle("text-forest", active);
+        btn.classList.toggle("border-transparent", !active);
+        btn.classList.toggle("text-slate-500", !active);
+      });
+      renderAll();
+    }
+
+    function bindEvents() {
+      // View tabs
+      document.querySelectorAll(".view-tab").forEach(btn => {
+        btn.addEventListener("click", () => switchView(btn.dataset.view));
+      });
+
+      // Modal close buttons
+      document.querySelectorAll("[data-close]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById(btn.dataset.close).classList.add("hidden");
+        });
+      });
+
+      // Filters
+      ["filterSearch", "filterStatus", "filterSession", "filterZone"].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener(id === "filterSearch" ? "input" : "change", renderAll);
+      });
+      document.getElementById("btnResetFilters").addEventListener("click", () => {
+        document.getElementById("filterSearch").value = "";
+        document.getElementById("filterStatus").value = "ALL";
+        document.getElementById("filterSession").value = "ALL";
+        document.getElementById("filterZone").value = "ALL";
+        renderAll();
+      });
+
+      // Header actions
+      document.getElementById("btnPrint").addEventListener("click", () => window.print());
+      document.getElementById("btnOpenDataModal").addEventListener("click", () => {
+        document.getElementById("dataModal").classList.remove("hidden");
+      });
+
+      // Add next 7 days automatically after the latest date in schedule
+      document.getElementById("btnAddNextWeek").addEventListener("click", () => {
+        const sorted = sortSlots(state.slots);
+        const lastIso = sorted.length ? sorted[sorted.length - 1].dateIso : "2026-12-17";
+        const lastDt = parseIsoDate(lastIso);
+        const added = [];
+        for (let i = 1; i <= 7; i++) {
+          const nextDt = new Date(lastDt.getFullYear(), lastDt.getMonth(), lastDt.getDate() + i);
+          const iso = toIsoDate(nextDt);
+          if (!state.slots.some(s => s.dateIso === iso)) {
+            added.push(...createSlotsForDate(iso));
+          }
+        }
+        if (added.length) {
+          state.slots.push(...added);
+          saveState();
+          renderAll();
+          showToast(`Đã mở thêm 7 ngày tiếp theo (${added.length} khung giờ)!`);
+        } else {
+          showToast("Các ngày tiếp theo đã tồn tại trong lịch.");
+        }
+      });
+
+      // Add custom single date modal
+      document.getElementById("btnAddCustomDate").addEventListener("click", () => {
+        document.getElementById("newDateInput").value = "2027-01-01";
+        document.getElementById("addDateModal").classList.remove("hidden");
+      });
+      document.getElementById("addDateForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const iso = document.getElementById("newDateInput").value;
+        if (!iso) return;
+        if (state.slots.some(s => s.dateIso === iso)) {
+          showToast(`Ngày ${formatDisplayDate(iso)} đã có trong lịch rồi.`);
+          document.getElementById("addDateModal").classList.add("hidden");
+          return;
+        }
+        state.slots.push(...createSlotsForDate(iso));
+        saveState();
+        document.getElementById("addDateModal").classList.add("hidden");
+        renderAll();
+        showToast(`Đã thêm ngày ${formatDisplayDate(iso)} vào lịch!`);
+      });
+
+      // Slot edit form events
+      document.getElementById("fStatus").addEventListener("change", () => {
+        const slot = state.slots.find(x => x.id === document.getElementById("fSlotId").value);
+        if (slot) updateAfternoonCapBanner(slot);
+      });
+      document.getElementById("fService").addEventListener("change", () => {
+        const svc = document.getElementById("fService").value;
+        const revEl = document.getElementById("fRevenue");
+        const curVal = Number(revEl.value) || 0;
+        const defaultPrices = Object.values(SERVICE_DEFAULT_PRICES);
+        if (SERVICE_DEFAULT_PRICES[svc] && (curVal === 0 || defaultPrices.includes(curVal))) {
+          revEl.value = SERVICE_DEFAULT_PRICES[svc];
+        }
+      });
+
+      document.getElementById("btnClearSlotCustomer").addEventListener("click", () => {
+        document.getElementById("fStatus").value = "Trống";
+        document.getElementById("fService").value = "";
+        document.getElementById("fRevenue").value = "";
+        document.getElementById("fCustomer").value = "";
+        document.getElementById("fPhone").value = "";
+        document.getElementById("fZone").value = "";
+        document.getElementById("fAddress").value = "";
+        document.getElementById("fNote").value = "";
+        const slot = state.slots.find(x => x.id === document.getElementById("fSlotId").value);
+        if (slot) updateAfternoonCapBanner(slot);
+      });
+
+      document.getElementById("btnDeleteCustomSlot").addEventListener("click", () => {
+        const id = document.getElementById("fSlotId").value;
+        askConfirm("Xóa ca linh hoạt này?", `Bạn có chắc muốn xóa hẳn ca ${id} khỏi lịch cuối tuần không?`, () => {
+          state.slots = state.slots.filter(s => s.id !== id);
+          saveState();
+          document.getElementById("slotModal").classList.add("hidden");
+          renderAll();
+          showToast(`Đã xóa ca ${id}.`);
+        });
+      });
+
+      document.getElementById("slotForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("fSlotId").value;
+        const slot = state.slots.find(x => x.id === id);
+        if (!slot) return;
+
+        const nextStatus = document.getElementById("fStatus").value;
+        // Enforce strict rule: Weekday afternoon max 2 active appointments
+        if (!isWeekendIso(slot.dateIso) && slot.buoi === "Chiều" && isActiveBooking(nextStatus)) {
+          const otherCount = getAfternoonActiveCount(slot.dateIso, slot.id);
+          if (otherCount >= 2) {
+            showToast("Không thể lưu: Ngày thường (T2–T6) chỉ nhận tối đa 2 ca buổi chiều!");
+            return;
+          }
+        }
+
+        slot.trangThai = nextStatus;
+        slot.khungGio = document.getElementById("fTimeRange").value.trim() || slot.khungGio;
+        slot.loaiDichVu = document.getElementById("fService").value;
+        slot.doanhThu = parseVndNumber(document.getElementById("fRevenue").value);
+        slot.tenKhach = document.getElementById("fCustomer").value.trim();
+        slot.sdtZalo = document.getElementById("fPhone").value.trim();
+        slot.khuVuc = document.getElementById("fZone").value;
+        slot.diaChi = document.getElementById("fAddress").value.trim();
+        slot.ghiChu = document.getElementById("fNote").value.trim();
+
+        saveState();
+        document.getElementById("slotModal").classList.add("hidden");
+        renderAll();
+        showToast(`Đã lưu cập nhật ca ${slot.id}!`);
+      });
+
+      // Weekend custom slot form
+      document.getElementById("weekendSlotForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const iso = document.getElementById("wkDateIso").value;
+        if (!isWeekendIso(iso)) return;
+        const buoi = document.getElementById("wkSession").value;
+        const khungGio = document.getElementById("wkTimeRange").value.trim();
+        const phanVung = document.getElementById("wkZoneHint").value.trim() || "Linh hoạt LX / Thốt Nốt";
+        const dt = parseIsoDate(iso);
+        const ddmm = String(dt.getDate()).padStart(2, "0") + String(dt.getMonth() + 1).padStart(2, "0");
+        const count = state.slots.filter(s => s.dateIso === iso).length + 1;
+
+        state.slots.push({
+          id: `${ddmm}-LH${count}`,
+          dateIso: iso,
+          thu: DAY_NAMES[dt.getDay()],
+          buoi,
+          khungGio,
+          phanVung,
+          trangThai: "Trống",
+          loaiDichVu: "",
+          tenKhach: "",
+          sdtZalo: "",
+          khuVuc: "",
+          diaChi: "",
+          ghiChu: "",
+          doanhThu: 0,
+          isCustom: true
+        });
+        saveState();
+        document.getElementById("weekendSlotModal").classList.add("hidden");
+        renderAll();
+        showToast(`Đã thêm ca linh hoạt ${khungGio}!`);
+      });
+
+      // Quick pick bar actions
+      document.getElementById("btnCopyPickedSlots").addEventListener("click", () => {
+        const msg = buildZaloInviteMessage();
+        if (msg) copyText(msg, "Đã chép tin nhắn 2 khung giờ trống gửi Zalo!");
+      });
+      document.getElementById("btnMarkPickedPending").addEventListener("click", () => {
+        let count = 0;
+        state.pickedIds.forEach(id => {
+          const s = state.slots.find(x => x.id === id);
+          if (s && s.trangThai === "Trống") {
+            s.trangThai = "Chờ xác nhận";
+            count++;
+          }
+        });
+        state.pickedIds = [];
+        saveState();
+        renderAll();
+        showToast(`Đã chuyển ${count} ca sang trạng thái Chờ xác nhận!`);
+      });
+      document.getElementById("btnClearPicked").addEventListener("click", () => {
+        state.pickedIds = [];
+        renderAll();
+      });
+
+      // Data / Backup modal actions
+      document.getElementById("btnExportCsv").addEventListener("click", exportSlotsCsv);
+      document.getElementById("btnExportJson").addEventListener("click", () => {
+        downloadFile("Backup_Lich_Hen_DongYPhucHoi.json", JSON.stringify(state.slots, null, 2), "application/json");
+        showToast("Đã tải file sao lưu JSON!");
+      });
+      document.getElementById("fileImportInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const text = String(reader.result || "");
+            if (file.name.endsWith(".json")) {
+              const arr = JSON.parse(text);
+              if (!Array.isArray(arr) || !arr.length) throw new Error("File JSON không hợp lệ.");
+              state.slots = sortSlots(arr);
+              saveState();
+              renderAll();
+              showToast(`Đã khôi phục ${arr.length} ca từ JSON!`);
+            } else {
+              const delim = file.name.endsWith(".tsv") ? "\t" : ",";
+              const count = importRowsAsSlots(parseDelimited(text, delim));
+              showToast(`Đã nhập ${count} ca từ ${file.name}!`);
+            }
+          } catch (err) {
+            showToast("Lỗi nhập file: " + err.message);
+          }
+          e.target.value = "";
+        };
+        reader.readAsText(file, "UTF-8");
+      });
+
+      document.getElementById("btnPullSheet").addEventListener("click", async () => {
+        const url = document.getElementById("sheetUrlInput").value.trim();
+        const tab = document.getElementById("sheetTabInput").value.trim() || "Lich_Khung_Gio_Chieu_Toi";
+        try { localStorage.setItem(SHEET_CFG_KEY, JSON.stringify({ url, tab })); } catch (e) {}
+        const statusEl = document.getElementById("sheetPullStatus");
+        statusEl.classList.remove("hidden");
+        statusEl.className = "text-xs rounded-lg p-2.5 bg-slate-100 text-slate-700";
+        statusEl.textContent = "Đang tải dữ liệu từ Google Sheets...";
+        try {
+          const rows = await pullSheetViaJsonp(url, tab);
+          const count = importRowsAsSlots(rows);
+          statusEl.className = "text-xs rounded-lg p-2.5 bg-emerald-50 text-emerald-800 border border-emerald-200";
+          statusEl.textContent = `Đã tải thành công ${count} khung giờ từ tab ${tab}!`;
+          showToast(`Đã tải ${count} ca từ Google Sheet!`);
+        } catch (err) {
+          statusEl.className = "text-xs rounded-lg p-2.5 bg-amber-50 text-amber-900 border border-amber-300";
+          statusEl.textContent = `Không tải được (${err.message}). Hãy kiểm tra quyền xem Google Sheet hoặc dùng nhập file CSV/JSON.`;
+        }
+      });
+
+      document.getElementById("btnRequestReset").addEventListener("click", () => {
+        askConfirm("Đặt lại lịch mặc định?", "Toàn bộ ca đã nhập trên trình duyệt này sẽ được thay bằng lịch trống 14 ngày (18/12 – 31/12/2026).", () => {
+          state.slots = generateDefaultSchedule("2026-12-18", 14);
+          state.pickedIds = [];
+          saveState();
+          document.getElementById("dataModal").classList.add("hidden");
+          renderAll();
+          showToast("Đã đặt lại lịch mặc định 14 ngày!");
+        });
+      });
+
+      // Confirmation modal controls
+      document.getElementById("btnConfirmCancel").addEventListener("click", () => {
+        state.confirmCallback = null;
+        document.getElementById("confirmModal").classList.add("hidden");
+      });
+      document.getElementById("btnConfirmOk").addEventListener("click", () => {
+        const cb = state.confirmCallback;
+        state.confirmCallback = null;
+        document.getElementById("confirmModal").classList.add("hidden");
+        if (typeof cb === "function") cb();
+      });
+    }
+
+    // Initialize application on window load
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      try {
+        const savedSheetCfg = JSON.parse(localStorage.getItem(SHEET_CFG_KEY));
+        if (savedSheetCfg?.url) document.getElementById("sheetUrlInput").value = savedSheetCfg.url;
+        if (savedSheetCfg?.tab) document.getElementById("sheetTabInput").value = savedSheetCfg.tab;
+      } catch (e) {}
+      bindEvents();
+      switchView("cards");
+    });
+  </script>
+</body>
+</html>
